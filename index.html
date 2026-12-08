@@ -73,7 +73,9 @@ button:disabled{opacity:.3;cursor:default}
 .chips button.free{font-size:22px;border-style:dashed}
 </style>
 <style>
-.tabs{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scroll-padding-inline:4px;scroll-snap-type:x proximity;padding:2px 4px 6px;scrollbar-width:none}
+.tabrow{grid-column:1/-1;display:flex;align-items:flex-start;gap:8px;min-width:0}
+.tabbtns{flex:none;display:flex;gap:8px;padding:2px 0 6px}
+.tabs{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-padding-inline:4px;scroll-snap-type:x proximity;padding:2px 4px 6px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:10px;height:60px;padding:0 10px 0 18px;border-radius:16px 16px 6px 6px;background:color-mix(in srgb,var(--tag) 55%,transparent);border:1.5px solid var(--line);font-weight:800;font-size:18px;max-width:280px;color:var(--mut)}
 .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -98,14 +100,14 @@ button:disabled{opacity:.3;cursor:default}
 .newtab{flex:none;width:60px;height:60px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:30px;font-weight:800}
 </style>
 <div class="app">
-<nav class="tabs" id="tabs" aria-label="商品タブ"></nav>
+<div class="tabrow"><nav class="tabs" id="tabs" aria-label="商品タブ"></nav><div class="tabbtns" id="tabbtns"><button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button><button class="grpbtn press" id="grpBtn">グループ</button></div></div>
 
 <section class="main"><div id="list"></div></section>
 <style>
 .side{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:16px}
 @media (max-width:900px),(orientation:portrait){
   .app{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important;gap:10px 12px;align-items:center}
-  .tabs{order:-2}
+  .tabrow{order:-2}
   .main{grid-column:1/-1;order:0}
   .side{display:contents}
   .side>*{order:1}
@@ -304,7 +306,7 @@ const pickHTML=()=>`<div class="pick"><h2>どれで始めますか？</h2><p>グ
   ${sets.length?`<div class="chips setchips">${sets.map((x,i)=>`<button class="press" data-set="${i}">${esc(x.name)}<small>${esc(x.vals.length<=3?x.vals.join('・'):x.vals[0]+'〜'+x.vals[x.vals.length-1])}</small></button>`).join('')}</div>`:''}
 <div class="chips" style="margin-top:14px"><button class="press free" data-sets="1" style="height:56px;font-size:17px">⚙ セット編集</button></div></div>`;
 function renderTabs(){
-  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing?`<i class="x mvx" data-tl="${t.id}" aria-label="左へ">◀</i><i class="x mvx" data-tr="${t.id}" aria-label="右へ">▶</i>`:''}</button>`).join('')+'<button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button><button class="grpbtn press" id="grpBtn">グループ</button>';
+  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing?`<i class="x mvx" data-tl="${t.id}" aria-label="左へ">◀</i><i class="x mvx" data-tr="${t.id}" aria-label="右へ">▶</i>`:''}</button>`).join('')+'';
 }
 function addRowHTML(){
   if(editing)return'';
@@ -457,7 +459,9 @@ function closeTab(id){const t=db.tabs.find(x=>x.id===id);if(!t)return;
   ask(`「${t.title.trim()||'新しい商品'}」のタブを消しますか？（中の数も消えます）`,()=>{snap();
     const i=db.tabs.indexOf(t);db.tabs.splice(i,1);if(!db.tabs.length)db.tabs.push(newTab(uid()));
     if(db.cur===id)db.cur=db.tabs[Math.max(0,i-1)].id;pickCur();render();toast('「元に戻す」で戻せます')})}
-$('tabs').addEventListener('click',e=>{
+$('tabbtns').addEventListener('click',e=>tabClick(e));
+$('tabs').addEventListener('click',e=>tabClick(e));
+function tabClick(e){
   const x=e.target.closest('[data-close]');if(x){closeTab(+x.dataset.close);return}
   const mv=e.target.closest('[data-tl],[data-tr]');if(mv){const id=+(mv.dataset.tl||mv.dataset.tr),i=db.tabs.findIndex(t=>t.id===id),j=mv.dataset.tl?i-1:i+1;
     if(j>=0&&j<db.tabs.length){snap();[db.tabs[i],db.tabs[j]]=[db.tabs[j],db.tabs[i]];render()}return}
@@ -465,7 +469,7 @@ $('tabs').addEventListener('click',e=>{
   if(e.target.closest('#newTab')){const t=newTab(uid());db.tabs.push(t);db.cur=t.id;pickCur();editing=false;render();
     $('tabs').lastElementChild.scrollIntoView({behavior:'smooth',inline:'end'});$('title').value='';$('title').focus();return}
   const b=e.target.closest('[data-tab]');if(b&&+b.dataset.tab!==db.cur){db.cur=+b.dataset.tab;pickCur();$('title').value=st.title;render()}
-});
+}
 $('no').onclick=()=>$('dlg').classList.remove('show');
 $('yes').onclick=()=>{$('dlg').classList.remove('show');dlgFn&&dlgFn();dlgFn=null};
 /* ===== ジェスチャー：長押し→ドラッグで並び替え ／ スライドで削除（行：左、タブ：上） ===== */
