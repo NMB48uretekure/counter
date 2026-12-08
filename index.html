@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>サイズ別カウンター</title>
-<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数える。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷できる、タリーカウンター風のツール。">
+<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷できる、タリーカウンター風のツール。">
 <style>
 /* VOICE: 店頭で片手で使う道具。静かで確実、数字が主役
    IDEA: 値札の束。左に数える札が並び、右に帳場（合計・操作）
@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "M PLUS Rounde
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.3;cursor:default}
-.press{transition:transform .18s cubic-bezier(.34,1.56,.64,1)}.press:active:not(:disabled){transform:scale(.92);transition-duration:.06s}
+.press{transition:transform .14s ease-out,box-shadow .14s ease-out}.press:active:not(:disabled){transform:scale(.97);transition-duration:.04s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -30,18 +30,22 @@ button:disabled{opacity:.3;cursor:default}
 @media (max-width:900px),(orientation:portrait){.app{grid-template-columns:minmax(0,1fr)}}
 .main{background:var(--tag);border-radius:24px;padding:12px 20px;box-shadow:0 8px 20px rgb(0 0 0/.08);align-self:start}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));column-gap:28px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line);animation:in .35s cubic-bezier(.34,1.56,.64,1)}
-@keyframes in{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.row.new{animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
 .nm{width:100%;font-family:inherit;font-weight:800;font-size:clamp(32px,4vw,46px);line-height:1.1;color:var(--ink);background:transparent;border:0;border-radius:10px;padding:2px 6px;margin-left:-6px;-webkit-user-select:text;user-select:text}
 .nm:focus{background:var(--acc2);outline:0}
 .ctl{display:flex;align-items:center;gap:10px}
 .b{width:76px;height:76px;border-radius:20px;font-size:40px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
 .minus{background:var(--bg);color:var(--mut)}
 .plus{background:var(--acc);color:#fff;box-shadow:0 4px 0 #9e2f1b}
-.plus:active{box-shadow:0 1px 0 #9e2f1b}
-.n{min-width:2ch;text-align:center;font-weight:800;font-size:clamp(46px,5vw,62px);font-variant-numeric:tabular-nums;line-height:1}
-.n.bump{animation:bump .3s cubic-bezier(.34,1.8,.64,1)}
-@keyframes bump{40%{transform:scale(1.22)}}
+.plus:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #9e2f1b}
+.minus:active{transform:translateY(2px)}
+.n{width:2.6ch;text-align:center;font-family:inherit;font-weight:800;font-size:clamp(46px,5vw,62px);font-variant-numeric:tabular-nums;line-height:1.1;color:var(--ink);background:transparent;border:0;border-radius:12px;padding:4px 0;-webkit-user-select:text;user-select:text;caret-color:var(--acc)}
+.n:focus{background:var(--acc2);outline:0}
+.n::placeholder{color:var(--mut);opacity:.5}
+.n.bump{animation:bump .16s ease-out}
+@keyframes bump{50%{transform:scale(1.06)}}
 .del{height:60px;padding:0 16px;border-radius:16px;background:var(--acc2);color:var(--acc);font-size:16px;font-weight:800}
 .mv{width:52px;height:60px;border-radius:14px;background:var(--bg);color:var(--mut);font-size:20px}
 .pick{padding:clamp(20px,4vw,48px) 8px;text-align:center;grid-column:1/-1}
@@ -133,7 +137,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));
   localStorage.removeItem('size-counter-v1');
 }catch(e){}
 let st;const pickCur=()=>{st=db.tabs.find(t=>t.id===db.cur)||db.tabs[0];db.cur=st.id};pickCur();
-let editing=false,hist=[],bumpId=null,dlgFn=null,tt;
+let editing=false,hist=[],bumpId=null,newId=null,dlgFn=null,tt;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
@@ -159,17 +163,17 @@ function addFree(){let n='新しい項目',k=2;while(st.items.some(x=>x.name===n
 function render(){
   renderTabs();
   const L=$('list');
-  L.innerHTML=st.items.length?st.items.map((it,i)=>`<div class="row">
+  L.innerHTML=st.items.length?st.items.map((it,i)=>`<div class="row${newId===it.id?' new':''}" data-row="${it.id}">
     <input class="nm" value="${esc(it.name)}" data-ren="${it.id}" maxlength="16" enterkeyhint="done" aria-label="名前（タップで変更）">
     <div class="ctl">${editing?`
       <button class="mv press" data-up="${i}" aria-label="前へ" ${i?'':'disabled'}>▲</button>
       <button class="mv press" data-dn="${i}" aria-label="後へ" ${i<st.items.length-1?'':'disabled'}>▼</button>
       <button class="del press" data-del="${it.id}">削除</button>`:`
       <button class="b minus press" data-m="${it.id}" aria-label="${esc(it.name)}を1減らす">−</button>
-      <span class="n${bumpId===it.id?' bump':''}">${it.n}</span>
+      <input class="n" value="${it.n}" data-num="${it.id}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-label="${esc(it.name)}の数（タップで入力）">
       <button class="b plus press" data-p="${it.id}" aria-label="${esc(it.name)}を1増やす">＋</button>`}
     </div></div>`).join('')+addRowHTML():pickHTML();
-  bumpId=null;
+  bumpId=null;newId=null;
   $('total').textContent=st.items.reduce((a,b)=>a+b.n,0);
   $('undo').disabled=!hist.length;
   $('edit').textContent=editing?'完了':'編集';$('edit').classList.toggle('on',editing);
@@ -179,7 +183,7 @@ function render(){
 function addItem(name){
   name=name.trim();if(!name)return false;
   if(st.items.some(x=>x.name.toUpperCase()===name.toUpperCase())){toast(`「${name}」はもうあります`);return false}
-  snap();const it={id:st.next++,name,n:0},si=sIdx(name);
+  snap();const it={id:st.next++,name,n:0},si=sIdx(name);newId=it.id;
   if(si>=0){const pos=st.items.findIndex(x=>sIdx(x.name)>si);
     if(pos>=0)st.items.splice(pos,0,it);else{let last=-1;st.items.forEach((x,k)=>{if(sIdx(x.name)>=0)last=k});st.items.splice(last+1,0,it)}}
   else st.items.push(it);
@@ -199,16 +203,26 @@ $('list').addEventListener('click',e=>{
   if(d.addsize){$('spick').innerHTML=pickHTML();$('sdlg').classList.add('show');return}
   if(d.addfree){addFree();return}
   if(d.p||d.m){const it=st.items.find(x=>x.id==(d.p||d.m));if(!it)return;
-    if(d.m&&it.n===0)return;snap();it.n+=d.p?1:-1;bumpId=it.id;render()}
+    if(d.m&&it.n===0)return;snap();it.n+=d.p?1:-1;setCount(it,true)}
   else if(d.del){const it=st.items.find(x=>x.id==d.del);
     ask(`「${it.name}」を削除しますか？（${it.n}個）`,()=>{snap();st.items=st.items.filter(x=>x!==it);render()})}
   else if(d.up||d.dn){const i=+(d.up||d.dn),j=d.up?i-1:i+1;snap();[st.items[i],st.items[j]]=[st.items[j],st.items[i]];render()}
 });
 $('spick').addEventListener('click',onPick);
-$('list').addEventListener('change',e=>{const r=e.target.dataset.ren;if(!r)return;
+function setCount(it,bump){
+  const el=document.querySelector(`[data-num="${it.id}"]`);
+  if(el){el.value=it.n;if(bump){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}}
+  $('total').textContent=st.items.reduce((a,b)=>a+b.n,0);$('undo').disabled=!hist.length;renderTabs();save();
+}
+$('list').addEventListener('focusin',e=>{const t=e.target;if(t.dataset.num){t.placeholder=t.value;t.value=''}});
+$('list').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.num&&t.value===''){t.value=t.placeholder}});
+$('list').addEventListener('change',e=>{const nm=e.target.dataset.num;
+  if(nm){const it=st.items.find(x=>x.id==nm);const v=parseInt(String(e.target.value).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^0-9]/g,''),10);
+    if(Number.isFinite(v)&&v!==it.n){snap();it.n=Math.min(v,99999);setCount(it,true)}else e.target.value=it.n;return}
+  const r=e.target.dataset.ren;if(!r)return;
   const it=st.items.find(x=>x.id==r),v=e.target.value.trim();
   if(v&&v!==it.name){snap();it.name=v;render()}else e.target.value=it.name});
-$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.ren){e.preventDefault();e.target.blur()}});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.ren||e.target.dataset.num)){e.preventDefault();e.target.blur()}});
 $('sno').onclick=()=>$('sdlg').classList.remove('show');
 $('edit').onclick=()=>{editing=!editing;render()};
 $('undo').onclick=()=>{const h=hist.pop();if(h){db=JSON.parse(h);pickCur();render();toast('元に戻しました')}};
