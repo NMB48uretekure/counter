@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>サイズ別カウンター</title>
-<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷できる、タリーカウンター風のツール。">
+<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷でき、全商品の集計をA4のPDFにまとめられる、タリーカウンター風のツール。">
 <style>
 /* VOICE: 店頭で片手で使う道具。静かで確実、数字が主役
    IDEA: 値札の束。左に数える札が並び、右に帳場（合計・操作）
@@ -75,11 +75,15 @@ button:disabled{opacity:.3;cursor:default}
 .title:focus-visible{outline:0;border-bottom-color:var(--acc)}
 .tot{display:flex;align-items:baseline;justify-content:space-between;padding:4px 6px;font-weight:800;font-size:18px;color:var(--mut);border-bottom:2px solid var(--line)}
 .tot b{font-size:56px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.outs{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.pdfb{height:64px;border-radius:18px;border:2px solid var(--ink);font-size:20px;font-weight:800}
 .prt{height:64px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:20px;font-weight:800}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .tools button{height:48px;border-radius:12px;font-size:15px;font-weight:800;color:var(--mut)}
 .tools button:active:not(:disabled){background:var(--tag)}
 .tools button.on{background:var(--ink);color:var(--bg)}
+.wake{font-size:13px;color:var(--mut);text-align:center}
+.wake.on{color:var(--ink)}
 .addrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 6px}
 .addrow button{height:60px;padding:0 20px;border-radius:16px;border:2px dashed var(--line);font-weight:800;font-size:20px;color:var(--mut)}
 .addrow .main-add{color:var(--acc);border-color:var(--acc)}
@@ -87,13 +91,14 @@ button:disabled{opacity:.3;cursor:default}
 <aside class="side">
   <input class="title" id="title" placeholder="商品名" aria-label="商品名" maxlength="30" enterkeyhint="done">
   <div class="tot">合計<b id="total">0</b></div>
-  <button class="prt press" id="printBtn">印刷</button>
+  <div class="outs"><button class="prt press" id="printBtn">印刷</button><button class="pdfb press" id="pdfBtn">PDF</button></div>
   <div class="tools">
     <button class="press" id="undo" disabled>戻す</button>
     <button class="press" id="edit">編集</button>
     <button class="press" id="reset">0に</button>
     <button class="press" id="closeTab">閉じる</button>
   </div>
+  <div class="wake" id="wake">画面をつけたままにする：準備中</div>
 </aside>
 </div>
 <style>
@@ -112,6 +117,8 @@ button:disabled{opacity:.3;cursor:default}
 .opt input{width:24px;height:24px;accent-color:var(--acc)}
 .pst{min-height:1.5em;margin-bottom:10px;font-size:14px;color:var(--mut)}
 .pst.ng{color:var(--acc);font-weight:800}
+.fopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fopts .chip{height:64px;font-size:18px}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:24px;font-weight:800;opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s;white-space:nowrap;z-index:10;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1}
 </style>
@@ -123,6 +130,12 @@ button:disabled{opacity:.3;cursor:default}
   <label class="opt"><input type="checkbox" id="skip0"> 0の行は印刷しない</label>
   <div class="pst" id="pst"></div>
   <div class="acts"><button class="chip press" id="pno">閉じる</button><button class="chip press danger" id="pgo">印刷する</button></div>
+</div></div>
+<div class="dlg" id="fdlg"><div class="box">
+  <p>PDFにまとめる</p>
+  <div class="fopts"><button class="chip press" id="fAll">全部のタブ</button><button class="chip press" id="fCur">このタブだけ</button></div>
+  <div class="pst" id="fst"></div>
+  <div class="acts"><button class="chip press" id="fno">閉じる</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -317,6 +330,92 @@ $('pgo').onclick=async()=>{
   finally{setTimeout(()=>b.disabled=false,1500)}
 };
 
+/* ===== PDFにまとめる（A4・画像で日本語をそのまま描く） ===== */
+const AW=1240,AH=1754,MG=90;
+function pdfPages(tabs){
+  const pages=[];let cv,c,y;
+  const page=()=>{cv=document.createElement('canvas');cv.width=AW;cv.height=AH;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,AW,AH);c.fillStyle='#000';pages.push(cv);y=MG};
+  const need=h=>{if(y+h>AH-MG){page();return true}return false};
+  const d=new Date(),p2=n=>String(n).padStart(2,'0');
+  const when=`${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  page();
+  c.font=`800 52px ${FONT}`;c.textAlign='left';c.fillText('カウント集計',MG,y+52);
+  c.font=`500 26px ${FONT}`;c.textAlign='right';c.fillText(when,AW-MG,y+48);y+=80;c.fillRect(MG,y,AW-MG*2,4);y+=40;
+  let grand=0;
+  for(const t of tabs){
+    const sum=t.items.reduce((a,b)=>a+b.n,0);grand+=sum;
+    need(60+64*Math.min(t.items.length,3)+70);
+    c.font=`800 38px ${FONT}`;c.textAlign='left';c.fillText(fit(c,t.title.trim()||'新しい商品',AW-MG*2-220),MG,y+38);
+    c.font=`800 34px ${FONT}`;c.textAlign='right';c.fillText(`計 ${sum}`,AW-MG,y+38);y+=58;
+    c.fillStyle='#999';c.fillRect(MG,y,AW-MG*2,2);c.fillStyle='#000';
+    if(!t.items.length){y+=56;c.font=`500 28px ${FONT}`;c.textAlign='left';c.fillStyle='#777';c.fillText('（項目なし）',MG+20,y-16);c.fillStyle='#000'}
+    for(const it of t.items){
+      if(need(64)){c.font=`600 26px ${FONT}`;c.textAlign='left';c.fillStyle='#777';c.fillText(`${t.title.trim()||'新しい商品'}（続き）`,MG,y+26);c.fillStyle='#000';y+=46}
+      y+=64;c.font=`600 34px ${FONT}`;c.textAlign='left';c.fillText(fit(c,it.name,AW-MG*2-260),MG+20,y-18);
+      c.font=`800 36px ${FONT}`;c.textAlign='right';c.fillText(String(it.n),AW-MG-20,y-18);
+      c.fillStyle='#ddd';c.fillRect(MG,y,AW-MG*2,2);c.fillStyle='#000';
+    }
+    y+=50;
+  }
+  if(tabs.length>1){need(90);c.fillRect(MG,y,AW-MG*2,4);y+=70;c.font=`800 40px ${FONT}`;c.textAlign='left';c.fillText('総合計',MG,y);c.textAlign='right';c.fillText(String(grand),AW-MG,y)}
+  pages.forEach((pg,i)=>{const cc=pg.getContext('2d');cc.fillStyle='#777';cc.font=`500 22px ${FONT}`;cc.textAlign='center';cc.fillText(`${i+1} / ${pages.length}`,AW/2,AH-40)});
+  return pages;
+}
+function a4Pdf(pages){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+  const W=595.28,H=841.89,n=pages.length,kids=[];
+  for(let i=0;i<n;i++)kids.push(`${3+i*3} 0 R`);
+  push('%PDF-1.4\n');
+  const obj=(k,body,stream)=>{offs[k]=len;push(`${k} 0 obj\n`+body);if(stream){push('stream\n');push(stream);push('\nendstream')}push('\nendobj\n')};
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,`<</Type/Pages/Kids[${kids.join(' ')}]/Count ${n}>>`);
+  pages.forEach((cv,i)=>{
+    const k=3+i*3,jpg=Uint8Array.from(atob(cv.toDataURL('image/jpeg',0.85).split(',')[1]),ch=>ch.charCodeAt(0));
+    const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(k,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents ${k+1} 0 R/Resources<</XObject<</Im0 ${k+2} 0 R>>>>>>`);
+    obj(k+1,`<</Length ${cs.length}>>\n`,enc.encode(cs));
+    obj(k+2,`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\n`,jpg);
+  });
+  const total=3+n*3,x=len;let t=`xref\n0 ${total}\n0000000000 65535 f \n`;
+  for(let i=1;i<total;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(t+`trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+async function makePdf(tabs){
+  const fst=(m,ng)=>{$('fst').textContent=m;$('fst').className='pst'+(ng?' ng':'')};
+  try{
+    const bytes=a4Pdf(pdfPages(tabs));
+    const d=new Date(),p2=n=>String(n).padStart(2,'0');
+    const name=`カウント_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.pdf`;
+    const file=new File([bytes],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:name});fst('PDFを渡しました');return}
+      catch(e){if(e&&e.name==='AbortError'){fst('');return}}
+    }
+    const url=URL.createObjectURL(file),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    fst('PDFを保存しました（開かない場合はGitHub Pages版でお試しください）');
+  }catch(e){fst('PDFを作れませんでした：'+(e&&e.message||e),true)}
+}
+$('pdfBtn').onclick=()=>{$('fst').textContent='';$('fAll').textContent=`全部のタブ（${db.tabs.length}）`;$('fdlg').classList.add('show')};
+$('fno').onclick=()=>$('fdlg').classList.remove('show');
+$('fAll').onclick=()=>makePdf(db.tabs);
+$('fCur').onclick=()=>makePdf([st]);
+/* 画面を消さない（Screen Wake Lock） */
+let wl=null;
+async function keepAwake(){
+  const w=$('wake');
+  if(!('wakeLock' in navigator)){w.textContent='画面をつけたままにする：このブラウザは未対応';return}
+  if(wl||document.visibilityState!=='visible')return;
+  try{wl=await navigator.wakeLock.request('screen');w.textContent='画面をつけたままにする：オン';w.classList.add('on');
+    wl.addEventListener('release',()=>{wl=null;w.textContent='画面をつけたままにする：一時停止（画面を触ると再開）';w.classList.remove('on')})}
+  catch(e){w.textContent='画面をつけたままにする：画面を触るとオン'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+document.addEventListener('pointerdown',()=>{if(!wl)keepAwake()},{passive:true});
+keepAwake();
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 render();
 }
