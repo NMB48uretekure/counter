@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>サイズ別カウンター</title>
-<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷でき、全商品の集計をA4のPDFにまとめられる、タリーカウンター風のツール。">
+<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷でき、「Tシャツ」「子供Tシャツ」などのセットでサイズをまとめて追加でき、長押しで並び替え、行は左スライド・タブは上スライドで削除でき、全商品の集計をA4のPDFにまとめられる。Firebaseを使って複数の端末で数を即時に同期できる、タリーカウンター風のツール。">
 <style>
 /* VOICE: 店頭で片手で使う道具。静かで確実、数字が主役
    IDEA: 値札の束。左に数える札が並び、右に帳場（合計・操作）
@@ -28,9 +28,25 @@ button:disabled{opacity:.3;cursor:default}
 <style>
 .app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-content:start;min-height:calc(100vh - 32px);max-width:1400px;margin:0 auto}
 @media (max-width:900px),(orientation:portrait){.app{grid-template-columns:minmax(0,1fr)}}
-.main{background:var(--tag);border-radius:24px;padding:12px 20px;box-shadow:0 8px 20px rgb(0 0 0/.08);align-self:start}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));column-gap:28px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.main{background:var(--tag);border-radius:24px;padding:12px 20px;overflow:hidden;box-shadow:0 8px 20px rgb(0 0 0/.08);align-self:start}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:28px}
+.row{position:relative;touch-action:pan-y;background:var(--tag);will-change:transform;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0}
+.rw{position:relative;overflow:hidden;border-bottom:1.5px solid var(--line)}
+.rw::before{content:'削除';position:absolute;inset:0;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:28px;font-weight:800;font-size:22px;opacity:0}
+.rw.sw::before{opacity:1}
+.rw.go::before{content:'離すと削除'}
+.row *{touch-action:pan-y}
+.row.back{transition:transform .22s ease-out}
+.row.out{transition:transform .2s ease-in,opacity .2s;transform:translateX(-110%)!important;opacity:0}
+.setchips{margin-bottom:14px}
+.freefirst{margin-bottom:14px}
+.chips .free{font-size:22px}
+.freefirst .free{min-width:min(100%,360px)}
+.chips.setchips button{height:96px;min-width:170px;font-size:26px;line-height:1.1;background:var(--acc2);border-color:var(--acc);color:var(--ink)}
+.setchips small{display:block;font-size:14px;color:var(--mut);margin-top:4px}
+.addrow .savset{color:var(--acc);border-color:var(--acc);border-style:solid}
+.addrow .setb{color:var(--ink);border-style:solid;background:var(--bg)}
+.swipehint{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mut);padding:8px 0 2px}
 .row.new{animation:in .25s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 .nm{width:100%;font-family:inherit;font-weight:800;font-size:clamp(32px,4vw,46px);line-height:1.1;color:var(--ink);background:transparent;border:0;border-radius:10px;padding:2px 6px;margin-left:-6px;-webkit-user-select:text;user-select:text}
@@ -53,7 +69,7 @@ button:disabled{opacity:.3;cursor:default}
 .pick p{margin:0 0 22px;color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .chips button{min-width:96px;height:84px;padding:0 18px;border-radius:20px;background:var(--bg);font-size:34px;font-weight:800;border:2px solid var(--line)}
-.chips button.free{font-size:18px;border-style:dashed}
+.chips button.free{font-size:22px;border-style:dashed}
 </style>
 <style>
 .tabs{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scroll-padding-inline:4px;scroll-snap-type:x proximity;padding:2px 4px 6px;scrollbar-width:none}
@@ -63,14 +79,62 @@ button:disabled{opacity:.3;cursor:default}
 .tab em{font-style:normal;font-size:14px;background:var(--bg);border-radius:10px;padding:2px 8px;font-variant-numeric:tabular-nums}
 .tab.on{background:var(--tag);color:var(--ink);border-color:var(--ink);box-shadow:0 4px 0 var(--ink)}
 .tab .x{width:40px;height:40px;border-radius:12px;background:var(--acc2);color:var(--acc);font-size:18px;display:grid;place-items:center}
+.tab{touch-action:pan-x;will-change:transform}
+.tab.back{transition:transform .22s ease-out,opacity .22s}
+.tab.go{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
+.row,.tab{-webkit-touch-callout:none}
+.ghost{opacity:.25}
+.float{position:fixed;left:0;top:0;z-index:50;pointer-events:none;margin:0;box-shadow:0 18px 40px rgb(0 0 0/.25);border-radius:16px;background:var(--tag);transition:none}
+.float.rw{padding:0 14px;border-bottom:0}
+.tab .mvx{background:var(--bg);color:var(--mut);font-size:14px}
+.editbar{grid-column:1/-1;display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;font-weight:800}
+.editbar.show{display:flex}
+.editbar button{height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800}
 .newtab{flex:none;width:60px;height:60px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:30px;font-weight:800}
 </style>
 <div class="app">
 <nav class="tabs" id="tabs" aria-label="商品タブ"></nav>
+
 <section class="main"><div id="list"></div></section>
 <style>
 .side{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:16px}
-@media (max-width:900px),(orientation:portrait){.side{position:static}}
+@media (max-width:900px),(orientation:portrait){
+  .app{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important;gap:10px 12px;align-items:center}
+  .tabs{order:-2}
+  .main{grid-column:1/-1;order:0}
+  .side{display:contents}
+  .side>*{order:1}
+  .side .title{order:-1;grid-column:1/-1;font-size:20px;padding:6px 4px}
+  .side .tot{border:0;padding:0 4px}
+  .side .tot b{font-size:44px}
+  .side .outs{grid-template-columns:1.6fr 1fr}
+  .side .prt,.side .pdfb{height:56px;font-size:18px}
+  .side .tools button{height:44px}
+  .side .syncb{height:44px}
+  .side .wake{grid-column:1/-1}
+}
+@media (max-width:600px){
+  body{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .app{gap:10px}
+  .main{padding:4px 14px;border-radius:18px}
+  .row{padding:8px 0;gap:6px}
+  .nm{font-size:28px}
+  .ctl{gap:6px}
+  .b{width:58px;height:58px;border-radius:16px;font-size:30px}
+  .n{font-size:42px;width:2.4ch}
+  .tab{height:50px;font-size:16px;padding:0 8px 0 14px}
+  .newtab{width:50px;height:50px;font-size:26px}
+  .addrow{gap:8px}
+  .addrow button{height:50px;padding:0 14px;font-size:16px}
+  .app{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)!important;gap:8px 10px}
+  .side .tot{font-size:15px}
+  .side .tot b{font-size:38px}
+  .side .prt,.side .pdfb{height:50px;font-size:16px}
+  .pick h2{font-size:24px}
+  .chips.setchips button{min-width:140px;height:84px;font-size:22px}
+  .sethead,.setrow{grid-template-columns:1fr 1.6fr 44px}
+  .wake{display:none}
+}
 .title{width:100%;font-family:inherit;font-weight:800;font-size:24px;line-height:1.2;color:var(--ink);background:transparent;border:0;border-bottom:2px dashed var(--line);border-radius:0;padding:10px 6px;-webkit-user-select:text;user-select:text}
 .title:focus-visible{outline:0;border-bottom-color:var(--acc)}
 .tot{display:flex;align-items:baseline;justify-content:space-between;padding:4px 6px;font-weight:800;font-size:18px;color:var(--mut);border-bottom:2px solid var(--line)}
@@ -78,10 +142,15 @@ button:disabled{opacity:.3;cursor:default}
 .outs{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 .pdfb{height:64px;border-radius:18px;border:2px solid var(--ink);font-size:20px;font-weight:800}
 .prt{height:64px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:20px;font-weight:800}
-.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
 .tools button{height:48px;border-radius:12px;font-size:15px;font-weight:800;color:var(--mut)}
 .tools button:active:not(:disabled){background:var(--tag)}
 .tools button.on{background:var(--ink);color:var(--bg)}
+.syncb{height:44px;border-radius:12px;border:1.5px dashed var(--line);font-size:15px;font-weight:800;color:var(--mut)}
+.syncb.on{border-style:solid;color:var(--ink)}
+.syncb.ng{border-color:var(--acc);color:var(--acc)}
+.field{display:block;text-align:left;font-weight:800;font-size:14px;color:var(--mut);margin:0 0 12px}
+.field input{display:block;width:100%;margin-top:4px;height:52px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 12px;-webkit-user-select:text;user-select:text}
 .wake{font-size:13px;color:var(--mut);text-align:center}
 .wake.on{color:var(--ink)}
 .addrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 6px}
@@ -94,10 +163,9 @@ button:disabled{opacity:.3;cursor:default}
   <div class="outs"><button class="prt press" id="printBtn">印刷</button><button class="pdfb press" id="pdfBtn">PDF</button></div>
   <div class="tools">
     <button class="press" id="undo" disabled>戻す</button>
-    <button class="press" id="edit">編集</button>
     <button class="press" id="reset">0に</button>
-    <button class="press" id="closeTab">閉じる</button>
   </div>
+  <button class="syncb press" id="syncBtn">同期：オフ</button>
   <div class="wake" id="wake">画面をつけたままにする：準備中</div>
 </aside>
 </div>
@@ -107,7 +175,9 @@ button:disabled{opacity:.3;cursor:default}
 .box{background:var(--tag);border-radius:22px;padding:24px;max-width:420px;width:100%;text-align:center}
 .box p{margin:0 0 18px;font-weight:800;font-size:19px}
 .box .acts{display:flex;justify-content:center;gap:10px}
-.danger{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip{height:54px;padding:0 18px;border-radius:16px;background:var(--tag);border:1.5px solid var(--line);font-size:16px;font-weight:800;white-space:nowrap;color:var(--ink)}
+.box .chip{background:var(--bg)}
+.danger,.box .chip.danger{background:var(--acc);color:#fff;border-color:var(--acc)}
 .wide{max-width:760px}
 .pbox{max-width:440px;max-height:92vh;display:flex;flex-direction:column}
 .pbox p{margin-bottom:12px}
@@ -119,6 +189,11 @@ button:disabled{opacity:.3;cursor:default}
 .pst.ng{color:var(--acc);font-weight:800}
 .fopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .fopts .chip{height:64px;font-size:18px}
+.sethead{display:grid;grid-template-columns:1fr 2fr 48px;gap:8px;font-size:13px;font-weight:800;color:var(--mut);text-align:left;margin-bottom:4px}
+.setrow{display:grid;grid-template-columns:1fr 2fr 48px;gap:8px;margin-bottom:8px}
+.setrow input{height:52px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 10px;-webkit-user-select:text;user-select:text}
+.setrow button{height:52px;border-radius:12px;background:var(--acc2);color:var(--acc);font-weight:800;font-size:18px}
+#setList{max-height:50vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:24px;font-weight:800;opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s;white-space:nowrap;z-index:10;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1}
 </style>
@@ -137,13 +212,43 @@ button:disabled{opacity:.3;cursor:default}
   <div class="pst" id="fst"></div>
   <div class="acts"><button class="chip press" id="fno">閉じる</button></div>
 </div></div>
+<div class="dlg" id="ydlg"><div class="box">
+  <p>端末どうしで同期（Firebase）</p>
+  <p style="font-weight:600;font-size:15px;margin:0 0 14px">お店の共有データベースに自動でつながります。設定はいりません。</p>
+  <details style="text-align:left;margin-bottom:12px"><summary style="font-size:14px;color:var(--mut);cursor:pointer">詳細設定（ふだんは触らなくて大丈夫）</summary>
+  <label class="field">データベースのURL（または設定の文字列ごと貼り付け）<input id="yUrl" autocomplete="off" autocapitalize="off" placeholder="https://〇〇-default-rtdb.asia-southeast1.firebasedatabase.app"></label>
+  <label class="field">合言葉（全端末で同じもの・6文字以上）<input id="yKey" autocomplete="off" autocapitalize="off" placeholder="例：kyonoshiki-count-7391"></label>
+  <button class="chip press" id="yOn" style="width:100%">この設定でつなぐ</button></details>
+  <div class="pst" id="yst"></div>
+  <button class="chip press" id="yDef" style="width:100%;margin-bottom:12px">つなぎ直す</button>
+  <div class="acts"><button class="chip press" id="yOff">同期をやめる</button><button class="chip press danger" id="yno">閉じる</button></div>
+</div></div>
+<div class="dlg" id="setdlg"><div class="box wide">
+  <p>セット編集</p>
+  <div class="sethead"><span>セット名</span><span>中身（スペースか読点で区切る）</span></div>
+  <div id="setList"></div>
+  <button class="chip press" id="setAdd" style="width:100%;margin:6px 0 14px">＋ セットを追加</button>
+  <div class="acts"><button class="chip press" id="setNo">やめる</button><button class="chip press danger" id="setOk">保存</button></div>
+</div></div>
+<div class="dlg" id="svdlg"><div class="box">
+  <p>この並びをセットに保存</p>
+  <div class="pst" id="svPrev" style="color:var(--ink);font-weight:800"></div>
+  <label class="field">セットの名前<input id="svName" maxlength="16" placeholder="例：手ぬぐい" enterkeyhint="done"></label>
+  <div class="pst" id="svst"></div>
+  <div class="acts"><button class="chip press" id="svNo">やめる</button><button class="chip press danger" id="svOk">保存</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <script>
 {
 const KEY='size-counter-v2';
 const SIZES=['XS','S','M','L','2L','3L','4L'];
 const sIdx=n=>SIZES.indexOf(String(n).trim().toUpperCase());
-const newTab=id=>({id,title:'',items:[],next:1});
+const uid=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+const newTab=id=>({id,title:'',items:[]});
+const SETKEY='size-counter-v2-sets';
+let sets=[{name:'Tシャツ',vals:['XS','S','M','L','2L','3L']},{name:'子供Tシャツ',vals:['100','110','120','130','140','150']}];
+try{const x=JSON.parse(localStorage.getItem(SETKEY));if(Array.isArray(x))sets=x}catch(e){}
+const saveSets=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(sets))}catch(e){}if(window.__syncSets)window.__syncSets()};
 let db={tabs:[newTab(1)],cur:1,nextTab:2};
 try{const s=JSON.parse(localStorage.getItem(KEY));
   if(s&&Array.isArray(s.tabs)&&s.tabs.length)db=s;
@@ -153,50 +258,80 @@ let st;const pickCur=()=>{st=db.tabs.find(t=>t.id===db.cur)||db.tabs[0];db.cur=s
 let editing=false,hist=[],bumpId=null,newId=null,dlgFn=null,tt;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}if(window.__sync)window.__sync()};
 const snap=()=>{hist.push(JSON.stringify(db));if(hist.length>100)hist.shift()};
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1400)};
 const sizeIdx=()=>st.items.map(x=>sIdx(x.name)).filter(i=>i>=0);
 function nextUp(){const ix=sizeIdx();if(!ix.length)return null;const m=Math.max(...ix);return m<SIZES.length-1?SIZES[m+1]:null}
 function nextDn(){const ix=sizeIdx();if(!ix.length)return null;const m=Math.min(...ix);return m>0?SIZES[m-1]:null}
-const pickHTML=()=>`<div class="pick"><h2>どのサイズから始めますか？</h2><p>選んだあとは、前後のサイズをボタンで順に足せます</p>
-  <div class="chips">${SIZES.map(s=>`<button class="press" data-start="${s}"${sizeIdx().includes(sIdx(s))?' disabled':''}>${s}</button>`).join('')}
-  <button class="press free" data-free="1">名前を入れて<br>始める</button></div></div>`;
+const pickHTML=()=>`<div class="pick"><h2>どれで始めますか？</h2><p>セットを選ぶと、中のサイズがまとめて並びます</p>
+  <div class="chips freefirst"><button class="press free" data-free="1">＋ 名前を入れて始める</button></div>
+  ${sets.length?`<div class="chips setchips">${sets.map((x,i)=>`<button class="press" data-set="${i}">${esc(x.name)}<small>${esc(x.vals.length<=3?x.vals.join('・'):x.vals[0]+'〜'+x.vals[x.vals.length-1])}</small></button>`).join('')}</div>`:''}
+<div class="chips" style="margin-top:14px"><button class="press free" data-sets="1" style="height:56px;font-size:17px">⚙ セット編集</button></div></div>`;
 function renderTabs(){
-  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing&&db.tabs.length>1?`<i class="x" data-close="${t.id}" aria-label="閉じる">×</i>`:''}</button>`).join('')+'<button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button>';
+  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing?`<i class="x mvx" data-tl="${t.id}" aria-label="左へ">◀</i><i class="x mvx" data-tr="${t.id}" aria-label="右へ">▶</i>`:''}</button>`).join('')+'<button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button>';
 }
 function addRowHTML(){
   if(editing)return'';
   const has=sizeIdx().length,u=nextUp(),d=nextDn();
   return `<div class="addrow">${has?(d?`<button class="press" data-adddn="1">＋ ${d}</button>`:'')+(u?`<button class="press main-add" data-addup="1">＋ ${u}</button>`:'')
-    :'<button class="press main-add" data-addsize="1">＋ サイズ</button>'}<button class="press" data-addfree="1">＋ 名前を入れて追加</button></div>`;
+    :''}<button class="press" data-addfree="1">＋ 名前を入れて追加</button>${sets.map((x,i)=>`<button class="press setb" data-set="${i}">＋ ${esc(x.name)}</button>`).join('')}${canSaveSet()?`<button class="press savset" data-savset="1">☆ この並びをセットに保存</button>`:''}<button class="press" data-sets="1">⚙ セット編集</button></div><div class="swipehint">長押しして動かすと並び替え ／ 行は左・タブは上にスライドで削除</div>`;
 }
+function addSet(x){
+  if(!x)return;const have=new Set(st.items.map(i=>i.name.toUpperCase()));
+  const add=x.vals.filter(v=>!have.has(v.toUpperCase()));
+  if(!add.length){toast(`「${x.name}」はもう全部あります`);return}
+  snap();add.forEach(v=>st.items.push({id:uid(),name:v,n:0}));render();toast(`${x.name}（${add.length}行）を追加`);
+}
+function setRowHTML(x){return `<div class="setrow"><input class="sn" value="${esc(x.name)}" placeholder="例：Tシャツ" maxlength="16"><input class="sv" value="${esc(x.vals.join(' '))}" placeholder="例：XS S M L 2L 3L" autocapitalize="characters"><button class="press" data-delset="1" aria-label="このセットを消す">×</button></div>`}
+function canSaveSet(){const v=st.items.map(i=>i.name);return v.length>0&&!sets.some(x=>x.vals.join('\u0001')===v.join('\u0001'))}
+function openSaveSet(){
+  $('svPrev').textContent=st.items.map(i=>i.name).join('・');$('svName').value=st.title.trim();$('svst').textContent='';
+  $('svdlg').classList.add('show');setTimeout(()=>$('svName').focus(),50);
+}
+$('svNo').onclick=()=>$('svdlg').classList.remove('show');
+$('svName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('svOk').click()}});
+$('svOk').onclick=()=>{
+  const name=$('svName').value.trim();if(!name){$('svst').textContent='名前を入れてください';$('svst').className='pst ng';return}
+  const vals=[...new Set(st.items.map(i=>i.name.trim()).filter(Boolean))];
+  const i=sets.findIndex(x=>x.name===name);
+  if(i>=0)sets[i]={name,vals};else sets.push({name,vals});
+  saveSets();$('svdlg').classList.remove('show');render();toast(i>=0?`「${name}」を上書きしました`:`セット「${name}」を保存しました`);
+};
+function openSets(){$('setList').innerHTML=sets.map(setRowHTML).join('');$('setdlg').classList.add('show')}
+$('setAdd').onclick=()=>{$('setList').insertAdjacentHTML('beforeend',setRowHTML({name:'',vals:[]}));$('setList').lastElementChild.querySelector('.sn').focus()};
+$('setList').addEventListener('click',e=>{if(e.target.closest('[data-delset]'))e.target.closest('.setrow').remove()});
+$('setNo').onclick=()=>$('setdlg').classList.remove('show');
+$('setOk').onclick=()=>{
+  sets=[...$('setList').querySelectorAll('.setrow')].map(r=>({name:r.querySelector('.sn').value.trim(),vals:[...new Set(r.querySelector('.sv').value.split(/[\s,、，・\/]+/).map(v=>v.trim()).filter(Boolean))]})).filter(x=>x.name&&x.vals.length);
+  saveSets();$('setdlg').classList.remove('show');render();toast('セットを保存しました');
+};
 function addFree(){let n='新しい項目',k=2;while(st.items.some(x=>x.name===n))n='新しい項目'+k++;
   if(addItem(n)){const el=document.querySelector(`[data-ren="${st.items[st.items.length-1].id}"]`);if(el){el.focus();el.select()}}}
+function render0(){render()}
 function render(){
   renderTabs();
   const L=$('list');
-  L.innerHTML=st.items.length?st.items.map((it,i)=>`<div class="row${newId===it.id?' new':''}" data-row="${it.id}">
+  L.innerHTML=st.items.length?st.items.map((it,i)=>`<div class="rw"><div class="row${newId===it.id?' new':''}" data-row="${it.id}">
     <input class="nm" value="${esc(it.name)}" data-ren="${it.id}" maxlength="16" enterkeyhint="done" aria-label="名前（タップで変更）">
     <div class="ctl">${editing?`
       <button class="mv press" data-up="${i}" aria-label="前へ" ${i?'':'disabled'}>▲</button>
-      <button class="mv press" data-dn="${i}" aria-label="後へ" ${i<st.items.length-1?'':'disabled'}>▼</button>
-      <button class="del press" data-del="${it.id}">削除</button>`:`
+      <button class="mv press" data-dn="${i}" aria-label="後へ" ${i<st.items.length-1?'':'disabled'}>▼</button>`:`
       <button class="b minus press" data-m="${it.id}" aria-label="${esc(it.name)}を1減らす">−</button>
       <input class="n" value="${it.n}" data-num="${it.id}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-label="${esc(it.name)}の数（タップで入力）">
       <button class="b plus press" data-p="${it.id}" aria-label="${esc(it.name)}を1増やす">＋</button>`}
-    </div></div>`).join('')+addRowHTML():pickHTML();
+    </div></div></div>`).join('')+addRowHTML():pickHTML();
   bumpId=null;newId=null;
   $('total').textContent=st.items.reduce((a,b)=>a+b.n,0);
   $('undo').disabled=!hist.length;
-  $('edit').textContent=editing?'完了':'編集';$('edit').classList.toggle('on',editing);
+
   if(document.activeElement!==$('title'))$('title').value=st.title||'';
   save();
 }
 function addItem(name){
   name=name.trim();if(!name)return false;
   if(st.items.some(x=>x.name.toUpperCase()===name.toUpperCase())){toast(`「${name}」はもうあります`);return false}
-  snap();const it={id:st.next++,name,n:0},si=sIdx(name);newId=it.id;
+  snap();const it={id:uid(),name,n:0},si=sIdx(name);newId=it.id;
   if(si>=0){const pos=st.items.findIndex(x=>sIdx(x.name)>si);
     if(pos>=0)st.items.splice(pos,0,it);else{let last=-1;st.items.forEach((x,k)=>{if(sIdx(x.name)>=0)last=k});st.items.splice(last+1,0,it)}}
   else st.items.push(it);
@@ -205,8 +340,10 @@ function addItem(name){
 function ask(msg,fn){$('dlgMsg').textContent=msg;dlgFn=fn;$('dlg').classList.add('show')}
 function onPick(e){
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.start){addItem(b.dataset.start);$('sdlg').classList.remove('show')}
+  if(b.dataset.set){addSet(sets[+b.dataset.set]);$('sdlg').classList.remove('show')}
+  else if(b.dataset.start){addItem(b.dataset.start);$('sdlg').classList.remove('show')}
   else if(b.dataset.free){$('sdlg').classList.remove('show');addFree()}
+  else if(b.dataset.sets){$('sdlg').classList.remove('show');openSets()}
 }
 $('list').addEventListener('click',e=>{
   if(e.target.closest('.pick'))return onPick(e);
@@ -215,6 +352,9 @@ $('list').addEventListener('click',e=>{
   if(d.adddn){const x=nextDn();if(x)addItem(x);return}
   if(d.addsize){$('spick').innerHTML=pickHTML();$('sdlg').classList.add('show');return}
   if(d.addfree){addFree();return}
+  if(d.set){addSet(sets[+d.set]);return}
+  if(d.sets){openSets();return}
+  if(d.savset){openSaveSet();return}
   if(d.p||d.m){const it=st.items.find(x=>x.id==(d.p||d.m));if(!it)return;
     if(d.m&&it.n===0)return;snap();it.n+=d.p?1:-1;setCount(it,true)}
   else if(d.del){const it=st.items.find(x=>x.id==d.del);
@@ -237,24 +377,99 @@ $('list').addEventListener('change',e=>{const nm=e.target.dataset.num;
   if(v&&v!==it.name){snap();it.name=v;render()}else e.target.value=it.name});
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.ren||e.target.dataset.num)){e.preventDefault();e.target.blur()}});
 $('sno').onclick=()=>$('sdlg').classList.remove('show');
-$('edit').onclick=()=>{editing=!editing;render()};
 $('undo').onclick=()=>{const h=hist.pop();if(h){db=JSON.parse(h);pickCur();render();toast('元に戻しました')}};
 $('reset').onclick=()=>ask('すべての数を0にしますか？',()=>{snap();st.items.forEach(x=>x.n=0);render();toast('0にしました（元に戻せます）')});
 $('title').addEventListener('input',e=>{st.title=e.target.value;save();renderTabs()});
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
 function closeTab(id){const t=db.tabs.find(x=>x.id===id);if(!t)return;
-  ask(`「${t.title.trim()||'新しい商品'}」のタブを閉じますか？`,()=>{snap();
-    const i=db.tabs.indexOf(t);db.tabs.splice(i,1);if(!db.tabs.length)db.tabs.push(newTab(db.nextTab++));
+  ask(`「${t.title.trim()||'新しい商品'}」のタブを消しますか？（中の数も消えます）`,()=>{snap();
+    const i=db.tabs.indexOf(t);db.tabs.splice(i,1);if(!db.tabs.length)db.tabs.push(newTab(uid()));
     if(db.cur===id)db.cur=db.tabs[Math.max(0,i-1)].id;pickCur();render();toast('「元に戻す」で戻せます')})}
 $('tabs').addEventListener('click',e=>{
   const x=e.target.closest('[data-close]');if(x){closeTab(+x.dataset.close);return}
-  if(e.target.closest('#newTab')){const t=newTab(db.nextTab++);db.tabs.push(t);db.cur=t.id;pickCur();editing=false;render();
+  const mv=e.target.closest('[data-tl],[data-tr]');if(mv){const id=+(mv.dataset.tl||mv.dataset.tr),i=db.tabs.findIndex(t=>t.id===id),j=mv.dataset.tl?i-1:i+1;
+    if(j>=0&&j<db.tabs.length){snap();[db.tabs[i],db.tabs[j]]=[db.tabs[j],db.tabs[i]];render()}return}
+  if(e.target.closest('#newTab')){const t=newTab(uid());db.tabs.push(t);db.cur=t.id;pickCur();editing=false;render();
     $('tabs').lastElementChild.scrollIntoView({behavior:'smooth',inline:'end'});$('title').value='';$('title').focus();return}
   const b=e.target.closest('[data-tab]');if(b&&+b.dataset.tab!==db.cur){db.cur=+b.dataset.tab;pickCur();$('title').value=st.title;render()}
 });
-$('closeTab').onclick=()=>closeTab(db.cur);
 $('no').onclick=()=>$('dlg').classList.remove('show');
 $('yes').onclick=()=>{$('dlg').classList.remove('show');dlgFn&&dlgFn();dlgFn=null};
+/* ===== ジェスチャー：長押し→ドラッグで並び替え ／ スライドで削除（行：左、タブ：上） ===== */
+let g=null,eatClick=false;
+const eat=()=>{eatClick=true;setTimeout(()=>eatClick=false,300)};
+document.addEventListener('pointerdown',e=>{
+  if(e.button>0||g)return;
+  const row=e.target.closest('.row'),tab=e.target.closest('.tab');
+  if(!row&&!tab)return;
+  g={el:row||tab,kind:row?'row':'tab',x:e.clientX,y:e.clientY,mode:null,d:0,pid:e.pointerId};
+  g.timer=setTimeout(()=>startDrag(),420);
+},{passive:true});
+function units(kind){return [...(kind==='row'?$('list').querySelectorAll('.rw'):$('tabs').querySelectorAll('.tab'))]}
+function startDrag(){
+  if(!g||g.mode)return;g.mode='drag';
+  const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();
+  const u=g.kind==='row'?g.el.parentNode:g.el,r=u.getBoundingClientRect();
+  g.unit=u;g.before=JSON.stringify(db);g.offX=g.x-r.left;g.offY=g.y-r.top;
+  const f=u.cloneNode(true);f.classList.add('float');f.classList.remove('ghost');f.style.width=r.width+'px';f.style.height=r.height+'px';
+  f.style.transform=`translate(${r.left}px,${r.top}px) scale(1.03)`;document.body.appendChild(f);g.float=f;
+  u.classList.add('ghost');try{g.el.setPointerCapture(g.pid)}catch(_){}
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+}
+function moveDrag(x,y){
+  g.float.style.transform=`translate(${x-g.offX}px,${y-g.offY}px) scale(1.03)`;
+  const list=units(g.kind),u=g.unit;
+  const t=list.find(el=>{if(el===u)return false;const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+  if(t){const ui=list.indexOf(u),ti=list.indexOf(t);if(ui<ti)t.after(u);else t.before(u)}
+  if(g.kind==='tab'){const tb=$('tabs'),r=tb.getBoundingClientRect();if(x<r.left+40)tb.scrollLeft-=12;else if(x>r.right-40)tb.scrollLeft+=12}
+  else{if(y<60)window.scrollBy(0,-12);else if(y>innerHeight-60)window.scrollBy(0,12)}
+}
+function endDrag(){
+  const s0=g;g=null;eat();
+  s0.float.remove();s0.unit.classList.remove('ghost');
+  if(s0.kind==='row'){
+    const ids=units('row').map(w=>w.querySelector('[data-ren]').dataset.ren);
+    const next=ids.map(id=>st.items.find(x=>String(x.id)===id)).filter(Boolean);
+    if(next.map(x=>x.id).join()!==st.items.map(x=>x.id).join()){hist.push(s0.before);st.items=next}
+  }else{
+    const ids=units('tab').map(t=>t.dataset.tab);
+    const next=ids.map(id=>db.tabs.find(x=>String(x.id)===id)).filter(Boolean);
+    if(next.map(x=>x.id).join()!==db.tabs.map(x=>x.id).join()){hist.push(s0.before);db.tabs=next}
+  }
+  render();
+  setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#list'))a.blur()},0);
+}
+document.addEventListener('pointermove',e=>{
+  if(!g)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(g.mode==='drag'){moveDrag(e.clientX,e.clientY);return}
+  if(!g.mode){
+    if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
+    clearTimeout(g.timer);
+    if(g.kind==='row'&&Math.abs(dx)>Math.abs(dy)*1.3&&dx<0)g.mode='swipe';
+    else if(g.kind==='tab'&&dy<0&&Math.abs(dy)>Math.abs(dx)*1.3)g.mode='swipe';
+    else{g=null;return}
+    g.el.classList.remove('back');try{g.el.setPointerCapture(e.pointerId)}catch(_){}
+  }
+  if(g.kind==='row'){g.d=Math.min(0,dx);g.el.style.transform=`translateX(${g.d}px)`;const w=g.el.parentNode;w.classList.add('sw');w.classList.toggle('go',g.d<-g.el.offsetWidth*.35)}
+  else{g.d=Math.min(0,dy);g.el.style.transform=`translateY(${g.d}px)`;g.el.style.opacity=String(1+g.d/140);g.el.classList.toggle('go',g.d<-50)}
+});
+function endSwipe(){
+  const s0=g;g=null;eat();
+  const el=s0.el;
+  if(s0.kind==='row'&&s0.d<-el.offsetWidth*.35){
+    const id=el.querySelector('[data-ren]').dataset.ren,it=st.items.find(x=>String(x.id)===id);
+    el.classList.add('out');
+    setTimeout(()=>{snap();st.items=st.items.filter(x=>x!==it);render();toast(`「${it.name}」を削除（戻すで戻せます）`)},200);
+  }else if(s0.kind==='tab'&&s0.d<-50){
+    el.classList.add('back');el.style.transform='';el.style.opacity='';el.classList.remove('go');closeTab(+el.dataset.tab);
+  }else{el.classList.add('back');el.style.transform='';el.style.opacity='';el.classList.remove('go');if(s0.kind==='row'){const w=el.parentNode;w.classList.remove('go');setTimeout(()=>w.classList.remove('sw'),230)}}
+}
+function endGesture(){if(!g)return;clearTimeout(g.timer);if(g.mode==='drag')endDrag();else if(g.mode==='swipe')endSwipe();else g=null}
+document.addEventListener('pointerup',endGesture);
+document.addEventListener('pointercancel',endGesture);
+document.addEventListener('touchmove',e=>{if(g&&g.mode)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.row,.tab'))e.preventDefault()});
+document.addEventListener('click',e=>{if(eatClick&&e.target.closest&&e.target.closest('#list,#tabs')){e.preventDefault();e.stopPropagation();eatClick=false}},true);
 /* ===== MP-B20 印刷（SII URL Print Agent 経由・スクショ印刷と同じ方式） ===== */
 const PW=384,FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","M PLUS Rounded 1c",sans-serif';
 let pjob=null;
@@ -403,6 +618,112 @@ $('pdfBtn').onclick=()=>{$('fst').textContent='';$('fAll').textContent=`全部�
 $('fno').onclick=()=>$('fdlg').classList.remove('show');
 $('fAll').onclick=()=>makePdf(db.tabs);
 $('fCur').onclick=()=>makePdf([st]);
+/* ===== 端末どうしの同期（Firebase Realtime Database・即時反映） =====
+   変更は「前回の状態との差分」だけ送る。数は increment で足し引きするので、2台同時でもずれない */
+const SKEY=KEY+'-fb';
+const FB_DEFAULT={url:'https://kyonoshiki-counter-default-rtdb.asia-southeast1.firebasedatabase.app',room:'kyonoshiki-b4b4bfe0ef28',api:'',pid:''};   // 店の共有データベース（最初から自動でつながる）
+let fb={...FB_DEFAULT};
+try{const x=JSON.parse(localStorage.getItem(SKEY));if(x)fb=Object.assign({url:'',room:'',api:'',pid:''},x)}catch(e){}
+const fsave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(fb))}catch(e){}};
+const J=JSON.stringify,clone=o=>JSON.parse(J(o));
+const pack=d=>({tabs:d.tabs.map(t=>({id:t.id,title:t.title,items:t.items.map(i=>({id:i.id,name:i.name,n:i.n}))}))});
+let F=null,roomRef=null,base=null,pend=null,lastErr='',online=false,unsub=[];
+function syncLabel(m,cls){const b=$('syncBtn');b.textContent='同期：'+m;b.className='syncb press'+(cls?' '+cls:'')}
+const editingNow=()=>{const a=document.activeElement;return a&&a.tagName==='INPUT'&&!a.closest('.dlg')&&a.id!=='title'};
+function fromServer(v){
+  const tabs=Object.entries((v&&v.tabs)||{}).map(([id,t])=>({id:+id,o:t.order||0,title:t.title||'',
+    items:Object.entries(t.items||{}).map(([iid,i])=>({id:+iid,o:i.order||0,name:i.name||'',n:Math.max(0,i.n||0)})).sort((a,b)=>a.o-b.o).map(({o,...r})=>r)}));
+  return {tabs:tabs.sort((a,b)=>a.o-b.o).map(({o,...r})=>r)};
+}
+function diff(b,l){
+  const up={},bt=new Map((b?b.tabs:[]).map(t=>[t.id,t])),lt=new Set(l.tabs.map(t=>t.id));
+  l.tabs.forEach((t,ti)=>{const P=`tabs/${t.id}`,o=bt.get(t.id);
+    if(!o){up[P]={title:t.title,order:ti,items:Object.fromEntries(t.items.map((i,k)=>[i.id,{name:i.name,n:i.n,order:k}]))};return}
+    if(o.title!==t.title)up[P+'/title']=t.title;
+    if(b.tabs.indexOf(o)!==ti)up[P+'/order']=ti;
+    const bi=new Map(o.items.map(i=>[i.id,i])),li=new Set(t.items.map(i=>i.id));
+    t.items.forEach((i,k)=>{const Q=`${P}/items/${i.id}`,x=bi.get(i.id);
+      if(!x){up[Q]={name:i.name,n:i.n,order:k};return}
+      if(x.name!==i.name)up[Q+'/name']=i.name;
+      if(o.items.indexOf(x)!==k)up[Q+'/order']=k;
+      if(x.n!==i.n)up[Q+'/n']=F.increment(i.n-x.n);});
+    o.items.forEach(x=>{if(!li.has(x.id))up[`${P}/items/${x.id}`]=null});
+  });
+  (b?b.tabs:[]).forEach(t=>{if(!lt.has(t.id))up[`tabs/${t.id}`]=null});
+  return up;
+}
+function push(){
+  if(!roomRef||!base)return;
+  const local=pack(db);if(J(local)===J(base))return;
+  const up=diff(base,local);base=clone(local);
+  F.update(roomRef,up).catch(e=>{lastErr=e.message||String(e);syncLabel('書き込めません','ng')});
+}
+function applyServer(v){
+  if(v&&Array.isArray(v.sets)&&J(v.sets)!==J(sets)&&!$('setdlg').classList.contains('show')){sets=v.sets;try{localStorage.setItem(SETKEY,J(sets))}catch(e){}render()}
+  const sv=fromServer(v),local=pack(db);
+  if(!sv.tabs.length){base={tabs:[]};push();pend=null;return}   // サーバーにタブが無い（初回など）→この端末の内容を送る
+  if(J(sv)!==J(local)){
+    if(editingNow()){pend=v;return}
+    if(base&&J(local)===J(base))hist=[];                 // 他の端末からの変更
+    const cur=db.cur;db.tabs=sv.tabs.length?clone(sv.tabs):[newTab(uid())];db.cur=db.tabs.some(t=>t.id===cur)?cur:db.tabs[0].id;
+    pickCur();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}base=clone(sv);render();
+    if(!sv.tabs.length)push();
+  }else base=clone(sv);
+  pend=null;
+}
+window.__sync=()=>push();
+window.__syncSets=()=>{if(roomRef)F.set(F.child(roomRef,'sets'),sets).catch(e=>{lastErr=e.message||String(e)})};
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!editingNow())applyServer(pend)},50));
+function parseCfg(txt){
+  const g=k=>{const m=txt.match(new RegExp(k+'\\s*[:=]\\s*["\']([^"\']+)["\']'));return m?m[1]:''};
+  let url=g('databaseURL');if(!url){const m=txt.match(/https:\/\/[^\s"'`]+?(firebaseio\.com|firebasedatabase\.app)\/?/);url=m?m[0]:''}
+  return {url:url.replace(/\/+$/,''),api:g('apiKey'),pid:g('projectId')};
+}
+async function stopSync(){unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];roomRef=null;base=null;online=false}
+async function startSync(){
+  await stopSync();
+  if(!fb.url||!fb.room){syncLabel('オフ');return}
+  syncLabel('接続中…');
+  try{
+    if(!F){
+      const V='10.12.2';
+      const A=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+      const D=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+      F={...A,...D};
+    }
+    const name='cnt-'+fb.url;
+    const app=F.getApps().find(a=>a.name===name)||F.initializeApp({databaseURL:fb.url,...(fb.api?{apiKey:fb.api}:{}),...(fb.pid?{projectId:fb.pid}:{})},name);
+    const d=F.getDatabase(app);
+    roomRef=F.ref(d,'rooms/'+fb.room.replace(/[.#$\[\]\/]/g,'_'));
+    const first=await F.get(roomRef);
+    {const fv=first.val();if(fv&&Array.isArray(fv.sets)){sets=fv.sets;try{localStorage.setItem(SETKEY,J(sets))}catch(e){}}else F.set(F.child(roomRef,'sets'),sets)}
+    const sv=fromServer(first.val());
+    if(!sv.tabs.length){base={tabs:[]};push()}                       // サーバーが空→この端末の内容を送る
+    else if(db.tabs.every(t=>!t.items.length&&!t.title.trim())){base=null;applyServer(first.val())}
+    else{                                                           // 両方にある→足し合わせる（この端末だけのタブを追加）
+      const have=new Set(sv.tabs.map(t=>t.id));
+      db.tabs=[...clone(sv.tabs),...db.tabs.filter(t=>!have.has(t.id))];pickCur();
+      base=clone(sv);render();push();
+    }
+    unsub.push(F.onValue(roomRef,snap=>applyServer(snap.val()),e=>{lastErr=e.message||String(e);syncLabel('読み込めません','ng')}));
+    unsub.push(F.onValue(F.ref(d,'.info/connected'),c=>{online=!!c.val();syncLabel(online?'オン（即時）':'オフライン（つながったら送ります）',online?'on':'')}));
+    lastErr='';
+  }catch(e){lastErr=e.message||String(e);syncLabel('つながりません','ng');await stopSync()}
+}
+$('syncBtn').onclick=()=>{$('yUrl').value=fb.url;$('yKey').value=fb.room;$('yst').textContent=lastErr?('前回のエラー：'+lastErr):'';$('yst').className='pst'+(lastErr?' ng':'');$('ydlg').classList.add('show')};
+$('yno').onclick=()=>$('ydlg').classList.remove('show');
+$('yDef').onclick=async()=>{fb={...FB_DEFAULT};fsave();$('yst').textContent='つないでいます…';$('yst').className='pst';await startSync();if(lastErr){$('yst').textContent='つながりません：'+lastErr;$('yst').className='pst ng';return}$('ydlg').classList.remove('show');toast('お店の共有データベースにつなぎました')};
+$('yOff').onclick=async()=>{fb={url:'',room:'',api:'',pid:'',off:true};fsave();await stopSync();syncLabel('オフ');$('ydlg').classList.remove('show');toast('同期をやめました（この端末の数は残ります）')};
+$('yOn').onclick=async()=>{
+  const c=parseCfg($('yUrl').value.trim()),room=$('yKey').value.trim();
+  const st2=(m,ng)=>{$('yst').textContent=m;$('yst').className='pst'+(ng?' ng':'')};
+  if(!c.url)return st2('データベースのURL（https://…firebasedatabase.app または …firebaseio.com）が見つかりません',true);
+  if(!room)return st2('合言葉を入れてください',true);
+  fb={url:c.url,room,api:c.api||fb.api,pid:c.pid||fb.pid};fsave();st2('つないでいます…');
+  await startSync();
+  if(lastErr)return st2('つながりません：'+lastErr,true);
+  $('ydlg').classList.remove('show');toast('同期を始めました');
+};
 /* 画面を消さない（Screen Wake Lock） */
 let wl=null;
 async function keepAwake(){
@@ -416,6 +737,7 @@ async function keepAwake(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
 document.addEventListener('pointerdown',()=>{if(!wl)keepAwake()},{passive:true});
 keepAwake();
+startSync();
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 render();
 }
