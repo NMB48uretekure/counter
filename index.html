@@ -179,6 +179,9 @@ button:disabled{opacity:.3;cursor:default}
 <style>
 .dlg{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;place-items:center;padding:20px;z-index:9}
 .dlg.show{display:grid}
+.dlg{overscroll-behavior:contain;touch-action:none}
+.dlg .box{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+html.modal,html.modal body{overflow:hidden;height:100%}
 .box{background:var(--tag);border-radius:22px;padding:24px;max-width:420px;width:100%;text-align:center}
 .box p{margin:0 0 18px;font-weight:800;font-size:19px}
 .box .acts{display:flex;justify-content:center;gap:10px}
@@ -553,6 +556,12 @@ document.addEventListener('pointercancel',endGesture);
 document.addEventListener('touchmove',e=>{if(g&&g.mode)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.row,.tab'))e.preventDefault()});
 document.addEventListener('click',e=>{if(eatClick&&e.target.closest&&e.target.closest('#list,#tabs')){e.preventDefault();e.stopPropagation();eatClick=false}},true);
+/* ダイアログを開いている間は後ろの画面を止める */
+{const sync=()=>{const on=!!document.querySelector('.dlg.show');document.documentElement.classList.toggle('modal',on)};
+ new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+ document.addEventListener('touchmove',e=>{if(!document.documentElement.classList.contains('modal'))return;
+   const box=e.target.closest&&e.target.closest('.dlg .box,.dlg #setList,.dlg .pv');
+   if(!box||box.scrollHeight<=box.clientHeight)e.preventDefault()},{passive:false});}
 /* ===== MP-B20 印刷（SII URL Print Agent 経由・スクショ印刷と同じ方式） ===== */
 const PW=384,FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","M PLUS Rounded 1c",sans-serif';
 let pjob=null;
