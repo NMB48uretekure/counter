@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>サイズ別カウンター</title>
-<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷でき、「Tシャツ」「子供Tシャツ」などのセットでサイズをまとめて追加でき、長押しで並び替え、行は左スライド・タブは上スライドで削除でき、全商品の集計をA4のPDFにまとめられる。Firebaseを使って複数の端末で数を即時に同期できる、タリーカウンター風のツール。">
+<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数え、数字をタップして直接入力もできる。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷でき、「Tシャツ」「子供Tシャツ」などのセットでサイズをまとめて追加でき、複数の商品をグループに登録して一度にタブとして出せ、長押しで並び替え、行は左スライド・タブは上スライドで削除でき、全商品の集計をA4のPDFにまとめられる。Firebaseを使って複数の端末で数を即時に同期できる、タリーカウンター風のツール。">
 <style>
 /* VOICE: 店頭で片手で使う道具。静かで確実、数字が主役
    IDEA: 値札の束。左に数える札が並び、右に帳場（合計・操作）
@@ -42,6 +42,7 @@ button:disabled{opacity:.3;cursor:default}
 .freefirst{margin-bottom:14px}
 .chips .free{font-size:22px}
 .freefirst .free{min-width:min(100%,360px)}
+.grpchips button{background:var(--bg)!important;border-color:var(--ink)!important}
 .chips.setchips button{height:96px;min-width:170px;font-size:26px;line-height:1.1;background:var(--acc2);border-color:var(--acc);color:var(--ink)}
 .setchips small{display:block;font-size:14px;color:var(--mut);margin-top:4px}
 .addrow .savset{color:var(--acc);border-color:var(--acc);border-style:solid}
@@ -92,6 +93,8 @@ button:disabled{opacity:.3;cursor:default}
 .editbar{grid-column:1/-1;display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;font-weight:800}
 .editbar.show{display:flex}
 .editbar button{height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800}
+.grpbtn{flex:none;height:60px;padding:0 16px;border-radius:16px;border:2px solid var(--ink);font-weight:800;font-size:17px}
+@media (max-width:600px){.grpbtn{height:50px;font-size:15px;padding:0 12px}}
 .newtab{flex:none;width:60px;height:60px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:30px;font-weight:800}
 </style>
 <div class="app">
@@ -196,6 +199,13 @@ button:disabled{opacity:.3;cursor:default}
 .setrow input{height:52px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 10px;-webkit-user-select:text;user-select:text}
 .setrow button{height:52px;border-radius:12px;background:var(--acc2);color:var(--acc);font-weight:800;font-size:18px}
 #setList{max-height:50vh;overflow:auto}
+.grow2{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px;margin-bottom:8px}
+.grow2 .ga{height:64px;border-radius:16px;background:var(--bg);border:2px solid var(--ink);font-weight:800;font-size:19px;text-align:left;padding:0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow2 .ga small{font-size:13px;color:var(--mut);margin-left:8px;font-weight:600}
+.grow2 .gx{height:64px;border-radius:16px;background:var(--acc2);color:var(--acc);font-weight:800;font-size:18px}
+.gp{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px;border-bottom:1px solid var(--line);font-weight:700}
+.gp input{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.gp small{color:var(--mut);font-weight:600}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:24px;font-weight:800;opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s;white-space:nowrap;z-index:10;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1}
 </style>
@@ -239,6 +249,18 @@ button:disabled{opacity:.3;cursor:default}
   <div class="pst" id="svst"></div>
   <div class="acts"><button class="chip press" id="svNo">やめる</button><button class="chip press danger" id="svOk">保存</button></div>
 </div></div>
+<div class="dlg" id="gdlg"><div class="box wide">
+  <p>グループ</p>
+  <div id="gList"></div>
+  <details id="gNew" style="text-align:left;margin:10px 0 14px"><summary style="font-weight:800;cursor:pointer;padding:8px 0">＋ いまのタブから新しいグループを作る</summary>
+    <label class="field" style="margin-top:8px">グループの名前<input id="gName" maxlength="20" placeholder="例：夏のTシャツ" enterkeyhint="done"></label>
+    <div class="field" style="margin-bottom:6px">入れる商品（タブ）</div>
+    <div id="gPick"></div>
+    <button class="chip press danger" id="gSave" style="width:100%;margin-top:10px">このグループを保存</button>
+  </details>
+  <div class="pst" id="gst"></div>
+  <div class="acts"><button class="chip press" id="gno">閉じる</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -251,6 +273,11 @@ const SETKEY='size-counter-v2-sets';
 let sets=[{name:'Tシャツ',vals:['XS','S','M','L','2L','3L']},{name:'子供Tシャツ',vals:['100','110','120','130','140','150']}];
 try{const x=JSON.parse(localStorage.getItem(SETKEY));if(Array.isArray(x))sets=x}catch(e){}
 const saveSets=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(sets))}catch(e){}if(window.__syncSets)window.__syncSets()};
+/* グループ：いくつかの商品（タブ）をまとめて登録し、押すと中身付きのタブが一気にできる */
+const GRPKEY='size-counter-v2-groups';
+let groups=[];
+try{const x=JSON.parse(localStorage.getItem(GRPKEY));if(Array.isArray(x))groups=x}catch(e){}
+const saveGroups=()=>{try{localStorage.setItem(GRPKEY,JSON.stringify(groups))}catch(e){}if(window.__syncGroups)window.__syncGroups()};
 let db={tabs:[newTab(1)],cur:1,nextTab:2};
 try{const s=JSON.parse(localStorage.getItem(KEY));
   if(s&&Array.isArray(s.tabs)&&s.tabs.length)db=s;
@@ -271,12 +298,13 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clear
 const sizeIdx=()=>st.items.map(x=>sIdx(x.name)).filter(i=>i>=0);
 function nextUp(){const ix=sizeIdx();if(!ix.length)return null;const m=Math.max(...ix);return m<SIZES.length-1?SIZES[m+1]:null}
 function nextDn(){const ix=sizeIdx();if(!ix.length)return null;const m=Math.min(...ix);return m>0?SIZES[m-1]:null}
-const pickHTML=()=>`<div class="pick"><h2>どれで始めますか？</h2><p>セットを選ぶと、中のサイズがまとめて並びます</p>
+const pickHTML=()=>`<div class="pick"><h2>どれで始めますか？</h2><p>グループを選ぶと商品のタブが、セットを選ぶとサイズがまとめて出ます</p>
   <div class="chips freefirst"><button class="press free" data-free="1">＋ 名前を入れて始める</button></div>
+  ${groups.length?`<div class="chips setchips grpchips">${groups.map((g0,i)=>`<button class="press" data-grp="${i}">📁 ${esc(g0.name)}<small>${g0.tabs.length}商品をまとめて出す</small></button>`).join('')}</div>`:''}
   ${sets.length?`<div class="chips setchips">${sets.map((x,i)=>`<button class="press" data-set="${i}">${esc(x.name)}<small>${esc(x.vals.length<=3?x.vals.join('・'):x.vals[0]+'〜'+x.vals[x.vals.length-1])}</small></button>`).join('')}</div>`:''}
 <div class="chips" style="margin-top:14px"><button class="press free" data-sets="1" style="height:56px;font-size:17px">⚙ セット編集</button></div></div>`;
 function renderTabs(){
-  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing?`<i class="x mvx" data-tl="${t.id}" aria-label="左へ">◀</i><i class="x mvx" data-tr="${t.id}" aria-label="右へ">▶</i>`:''}</button>`).join('')+'<button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button>';
+  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing?`<i class="x mvx" data-tl="${t.id}" aria-label="左へ">◀</i><i class="x mvx" data-tr="${t.id}" aria-label="右へ">▶</i>`:''}</button>`).join('')+'<button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button><button class="grpbtn press" id="grpBtn">グループ</button>';
 }
 function addRowHTML(){
   if(editing)return'';
@@ -313,6 +341,42 @@ $('setOk').onclick=()=>{
   sets=[...$('setList').querySelectorAll('.setrow')].map(r=>({name:r.querySelector('.sn').value.trim(),vals:[...new Set(r.querySelector('.sv').value.split(/[\s,、，・\/]+/).map(v=>v.trim()).filter(Boolean))]})).filter(x=>x.name&&x.vals.length);
   saveSets();$('setdlg').classList.remove('show');render();toast('セットを保存しました');
 };
+function applyGroup(gr){
+  if(!gr)return;const have=new Set(db.tabs.map(t=>t.title.trim()).filter(Boolean));
+  const make=gr.tabs.filter(t=>!t.title||!have.has(t.title));
+  if(!make.length){toast(`「${gr.name}」の商品はもう全部あります`);return}
+  snap();
+  const made=make.map(t=>({id:uid(),title:t.title||'',items:(t.vals||[]).map(v=>({id:uid(),name:v,n:0}))}));
+  const i=db.tabs.indexOf(st);
+  if(!st.items.length&&!st.title.trim())db.tabs.splice(i,1,...made);else db.tabs.push(...made);
+  db.cur=made[0].id;pickCur();render();
+  const skip=gr.tabs.length-make.length;
+  toast(`「${gr.name}」から${made.length}商品を出しました`+(skip?`（${skip}件は出し済み）`:''));
+  setTimeout(()=>{const el=document.querySelector(`.tab[data-tab="${db.cur}"]`);if(el)el.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'})},50);
+}
+function openGroups(){
+  $('gList').innerHTML=groups.length?groups.map((g0,i)=>`<div class="grow2"><button class="ga press" data-ga="${i}">📁 ${esc(g0.name)}<small>${g0.tabs.map(t=>esc(t.title||'名前なし')).join('・')}</small></button><button class="gx press" data-gx="${i}" aria-label="このグループを消す">×</button></div>`).join(''):'<div class="pst">まだグループはありません。下から作れます。</div>';
+  $('gPick').innerHTML=db.tabs.map(t=>`<label class="gp"><input type="checkbox" data-gt="${t.id}" ${t.items.length||t.title.trim()?'checked':''}><span>${esc(t.title.trim()||'新しい商品')}</span><small>${t.items.map(i=>esc(i.name)).join(' ')}</small></label>`).join('');
+  $('gName').value='';$('gst').textContent='';$('gNew').open=!groups.length;$('gdlg').classList.add('show');
+}
+$('gList').addEventListener('click',e=>{
+  const a=e.target.closest('[data-ga]'),x=e.target.closest('[data-gx]');
+  if(a){$('gdlg').classList.remove('show');applyGroup(groups[+a.dataset.ga])}
+  else if(x){const gr=groups[+x.dataset.gx];$('gdlg').classList.remove('show');ask(`グループ「${gr.name}」を消しますか？（出してあるタブは消えません）`,()=>{groups=groups.filter(y=>y!==gr);saveGroups();render();toast('グループを消しました')})}
+});
+$('gSave').onclick=()=>{
+  const name=$('gName').value.trim();
+  const ids=[...$('gPick').querySelectorAll('[data-gt]:checked')].map(c=>c.dataset.gt);
+  const st2=(m)=>{$('gst').textContent=m;$('gst').className='pst ng'};
+  if(!name)return st2('グループの名前を入れてください');
+  if(!ids.length)return st2('入れる商品を1つ以上選んでください');
+  const tabs=ids.map(id=>db.tabs.find(t=>String(t.id)===id)).filter(Boolean).map(t=>({title:t.title.trim(),vals:t.items.map(i=>i.name)}));
+  const k=groups.findIndex(y=>y.name===name);
+  if(k>=0)groups[k]={name,tabs};else groups.push({name,tabs});
+  saveGroups();$('gdlg').classList.remove('show');render();toast(k>=0?`「${name}」を上書きしました`:`グループ「${name}」を保存しました（${tabs.length}商品）`);
+};
+$('gName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
+$('gno').onclick=()=>$('gdlg').classList.remove('show');
 function addFree(){let n='新しい項目',k=2;while(st.items.some(x=>x.name===n))n='新しい項目'+k++;
   if(addItem(n)){const el=document.querySelector(`[data-ren="${st.items[st.items.length-1].id}"]`);if(el){el.focus();el.select()}}}
 function render0(){render()}
@@ -347,7 +411,8 @@ function addItem(name){
 function ask(msg,fn){$('dlgMsg').textContent=msg;dlgFn=fn;$('dlg').classList.add('show')}
 function onPick(e){
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.set){addSet(sets[+b.dataset.set]);$('sdlg').classList.remove('show')}
+  if(b.dataset.grp){applyGroup(groups[+b.dataset.grp]);$('sdlg').classList.remove('show')}
+  else if(b.dataset.set){addSet(sets[+b.dataset.set]);$('sdlg').classList.remove('show')}
   else if(b.dataset.start){addItem(b.dataset.start);$('sdlg').classList.remove('show')}
   else if(b.dataset.free){$('sdlg').classList.remove('show');addFree()}
   else if(b.dataset.sets){$('sdlg').classList.remove('show');openSets()}
@@ -396,6 +461,7 @@ $('tabs').addEventListener('click',e=>{
   const x=e.target.closest('[data-close]');if(x){closeTab(+x.dataset.close);return}
   const mv=e.target.closest('[data-tl],[data-tr]');if(mv){const id=+(mv.dataset.tl||mv.dataset.tr),i=db.tabs.findIndex(t=>t.id===id),j=mv.dataset.tl?i-1:i+1;
     if(j>=0&&j<db.tabs.length){snap();[db.tabs[i],db.tabs[j]]=[db.tabs[j],db.tabs[i]];render()}return}
+  if(e.target.closest('#grpBtn')){openGroups();return}
   if(e.target.closest('#newTab')){const t=newTab(uid());db.tabs.push(t);db.cur=t.id;pickCur();editing=false;render();
     $('tabs').lastElementChild.scrollIntoView({behavior:'smooth',inline:'end'});$('title').value='';$('title').focus();return}
   const b=e.target.closest('[data-tab]');if(b&&+b.dataset.tab!==db.cur){db.cur=+b.dataset.tab;pickCur();$('title').value=st.title;render()}
@@ -672,6 +738,7 @@ function push(){
   F.update(roomRef,up).catch(e=>{lastErr=e.message||String(e);syncLabel('書き込めません','ng')});
 }
 function applyServer(v){
+  if(v&&Array.isArray(v.groups)&&J(v.groups)!==J(groups)&&!$('gdlg').classList.contains('show')){groups=v.groups;try{localStorage.setItem(GRPKEY,J(groups))}catch(e){}render()}
   if(v&&Array.isArray(v.sets)&&J(v.sets)!==J(sets)&&!$('setdlg').classList.contains('show')){sets=v.sets;try{localStorage.setItem(SETKEY,J(sets))}catch(e){}render()}
   const sv=fromServer(v),local=pack(db);
   if(!sv.tabs.length){base={tabs:[]};push();pend=null;return}   // サーバーにタブが無い（初回など）→この端末の内容を送る
@@ -686,6 +753,7 @@ function applyServer(v){
 }
 window.__sync=()=>push();
 window.__syncSets=()=>{if(roomRef)F.set(F.child(roomRef,'sets'),sets).catch(e=>{lastErr=e.message||String(e)})};
+window.__syncGroups=()=>{if(roomRef)F.set(F.child(roomRef,'groups'),groups).catch(e=>{lastErr=e.message||String(e)})};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!editingNow())applyServer(pend)},50));
 function parseCfg(txt){
   const g=k=>{const m=txt.match(new RegExp(k+'\\s*[:=]\\s*["\']([^"\']+)["\']'));return m?m[1]:''};
@@ -709,7 +777,8 @@ async function startSync(){
     const d=F.getDatabase(app);
     roomRef=F.ref(d,'rooms/'+fb.room.replace(/[.#$\[\]\/]/g,'_'));
     const first=await F.get(roomRef);
-    {const fv=first.val();if(fv&&Array.isArray(fv.sets)){sets=fv.sets;try{localStorage.setItem(SETKEY,J(sets))}catch(e){}}else F.set(F.child(roomRef,'sets'),sets)}
+    {const fv=first.val();if(fv&&Array.isArray(fv.sets)){sets=fv.sets;try{localStorage.setItem(SETKEY,J(sets))}catch(e){}}else F.set(F.child(roomRef,'sets'),sets)
+     if(fv&&Array.isArray(fv.groups)){groups=fv.groups;try{localStorage.setItem(GRPKEY,J(groups))}catch(e){}}else if(groups.length)F.set(F.child(roomRef,'groups'),groups)}
     const sv=fromServer(first.val());
     if(!sv.tabs.length){base={tabs:[]};push()}                       // サーバーが空→この端末の内容を送る
     else if(db.tabs.every(t=>!t.items.length&&!t.title.trim())){base=null;applyServer(first.val())}
