@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>サイズ別カウンター</title>
+<meta name="claude:search" content="iPadを横向きで使うサイズ別カウンター。最初に始めるサイズを選び、XSから4Lまでをボタン一つで大きい方・小さい方へ順に追加し、大きな＋/−ボタンで数を数える。項目名はタップして自由な文字に変えられ、サイズ以外も数えられる。ブラウザのタブのように商品ごとのタブを横に増やせ、商品名を付けられる。右側は商品名・合計・印刷だけのシンプルな構成で、レシートプリンターに印刷できる、タリーカウンター風のツール。">
+<style>
+/* VOICE: 店頭で片手で使う道具。静かで確実、数字が主役
+   IDEA: 値札の束。左に数える札が並び、右に帳場（合計・操作）
+   PICTURE: 横向きiPadいっぱいのカウント札のグリッド
+   COLOUR and TYPE: 生成りの紙 + 墨色 + 朱の差し色 / M PLUS Rounded 1c
+   LAYOUT: 横向き＝左に札の2列グリッド、右に操作パネル。縦向き・狭い画面は縦積み */
+:root{color-scheme:light dark;--bg:light-dark(#e9e4d8,#16130f);--tag:light-dark(#fffdf7,#24201a);--ink:light-dark(#1d1a16,#f1ebdf);--mut:light-dark(#7d7568,#a69d8e);--line:light-dark(#d9d1c1,#3a342b);--acc:#d2452b;--acc2:light-dark(#fbe3dc,#4a2219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.3;cursor:default}
+.press{transition:transform .18s cubic-bezier(.34,1.56,.64,1)}.press:active:not(:disabled){transform:scale(.92);transition-duration:.06s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-content:start;min-height:calc(100vh - 32px);max-width:1400px;margin:0 auto}
+@media (max-width:900px),(orientation:portrait){.app{grid-template-columns:minmax(0,1fr)}}
+.main{background:var(--tag);border-radius:24px;padding:12px 20px;box-shadow:0 8px 20px rgb(0 0 0/.08);align-self:start}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));column-gap:28px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line);animation:in .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes in{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.nm{width:100%;font-family:inherit;font-weight:800;font-size:clamp(32px,4vw,46px);line-height:1.1;color:var(--ink);background:transparent;border:0;border-radius:10px;padding:2px 6px;margin-left:-6px;-webkit-user-select:text;user-select:text}
+.nm:focus{background:var(--acc2);outline:0}
+.ctl{display:flex;align-items:center;gap:10px}
+.b{width:76px;height:76px;border-radius:20px;font-size:40px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.minus{background:var(--bg);color:var(--mut)}
+.plus{background:var(--acc);color:#fff;box-shadow:0 4px 0 #9e2f1b}
+.plus:active{box-shadow:0 1px 0 #9e2f1b}
+.n{min-width:2ch;text-align:center;font-weight:800;font-size:clamp(46px,5vw,62px);font-variant-numeric:tabular-nums;line-height:1}
+.n.bump{animation:bump .3s cubic-bezier(.34,1.8,.64,1)}
+@keyframes bump{40%{transform:scale(1.22)}}
+.del{height:60px;padding:0 16px;border-radius:16px;background:var(--acc2);color:var(--acc);font-size:16px;font-weight:800}
+.mv{width:52px;height:60px;border-radius:14px;background:var(--bg);color:var(--mut);font-size:20px}
+.pick{padding:clamp(20px,4vw,48px) 8px;text-align:center;grid-column:1/-1}
+.pick h2{margin:0 0 6px;font-size:clamp(26px,3vw,34px);line-height:1.15}
+.pick p{margin:0 0 22px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.chips button{min-width:96px;height:84px;padding:0 18px;border-radius:20px;background:var(--bg);font-size:34px;font-weight:800;border:2px solid var(--line)}
+.chips button.free{font-size:18px;border-style:dashed}
+</style>
+<style>
+.tabs{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scroll-padding-inline:4px;scroll-snap-type:x proximity;padding:2px 4px 6px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:10px;height:60px;padding:0 10px 0 18px;border-radius:16px 16px 6px 6px;background:color-mix(in srgb,var(--tag) 55%,transparent);border:1.5px solid var(--line);font-weight:800;font-size:18px;max-width:280px;color:var(--mut)}
+.tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab em{font-style:normal;font-size:14px;background:var(--bg);border-radius:10px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.tab.on{background:var(--tag);color:var(--ink);border-color:var(--ink);box-shadow:0 4px 0 var(--ink)}
+.tab .x{width:40px;height:40px;border-radius:12px;background:var(--acc2);color:var(--acc);font-size:18px;display:grid;place-items:center}
+.newtab{flex:none;width:60px;height:60px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:30px;font-weight:800}
+</style>
+<div class="app">
+<nav class="tabs" id="tabs" aria-label="商品タブ"></nav>
+<section class="main"><div id="list"></div></section>
+<style>
+.side{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:16px}
+@media (max-width:900px),(orientation:portrait){.side{position:static}}
+.title{width:100%;font-family:inherit;font-weight:800;font-size:24px;line-height:1.2;color:var(--ink);background:transparent;border:0;border-bottom:2px dashed var(--line);border-radius:0;padding:10px 6px;-webkit-user-select:text;user-select:text}
+.title:focus-visible{outline:0;border-bottom-color:var(--acc)}
+.tot{display:flex;align-items:baseline;justify-content:space-between;padding:4px 6px;font-weight:800;font-size:18px;color:var(--mut);border-bottom:2px solid var(--line)}
+.tot b{font-size:56px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.prt{height:64px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:20px;font-weight:800}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tools button{height:48px;border-radius:12px;font-size:15px;font-weight:800;color:var(--mut)}
+.tools button:active:not(:disabled){background:var(--tag)}
+.tools button.on{background:var(--ink);color:var(--bg)}
+.addrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 6px}
+.addrow button{height:60px;padding:0 20px;border-radius:16px;border:2px dashed var(--line);font-weight:800;font-size:20px;color:var(--mut)}
+.addrow .main-add{color:var(--acc);border-color:var(--acc)}
+</style>
+<aside class="side">
+  <input class="title" id="title" placeholder="商品名" aria-label="商品名" maxlength="30" enterkeyhint="done">
+  <div class="tot">合計<b id="total">0</b></div>
+  <button class="prt press" id="printBtn">印刷</button>
+  <div class="tools">
+    <button class="press" id="undo" disabled>戻す</button>
+    <button class="press" id="edit">編集</button>
+    <button class="press" id="reset">0に</button>
+    <button class="press" id="closeTab">閉じる</button>
+  </div>
+</aside>
+</div>
+<style>
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;place-items:center;padding:20px;z-index:9}
+.dlg.show{display:grid}
+.box{background:var(--tag);border-radius:22px;padding:24px;max-width:420px;width:100%;text-align:center}
+.box p{margin:0 0 18px;font-weight:800;font-size:19px}
+.box .acts{display:flex;justify-content:center;gap:10px}
+.danger{background:var(--acc);color:#fff;border-color:var(--acc)}
+.wide{max-width:760px}
+.pbox{max-width:440px;max-height:92vh;display:flex;flex-direction:column}
+.pbox p{margin-bottom:12px}
+.pv{overflow:auto;background:#cfc8ba;border-radius:12px;padding:14px;min-height:0;flex:1}
+.pv canvas{display:block;width:min(100%,288px);margin:0 auto;background:#fff;box-shadow:0 4px 12px rgb(0 0 0/.2)}
+.opt{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 6px;font-weight:800;font-size:16px}
+.opt input{width:24px;height:24px;accent-color:var(--acc)}
+.pst{min-height:1.5em;margin-bottom:10px;font-size:14px;color:var(--mut)}
+.pst.ng{color:var(--acc);font-weight:800}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:24px;font-weight:800;opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s;white-space:nowrap;z-index:10;pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1}
+</style>
+<div class="dlg" id="dlg"><div class="box"><p id="dlgMsg"></p><div class="acts"><button class="chip press" id="no">やめる</button><button class="chip press danger" id="yes">OK</button></div></div></div>
+<div class="dlg" id="sdlg"><div class="box wide"><div id="spick"></div><div class="acts" style="margin-top:18px"><button class="chip press" id="sno">閉じる</button></div></div></div>
+<div class="dlg" id="pdlg"><div class="box pbox">
+  <p>印刷プレビュー（MP-B20）</p>
+  <div class="pv"><canvas id="pv" width="384" height="10"></canvas></div>
+  <label class="opt"><input type="checkbox" id="skip0"> 0の行は印刷しない</label>
+  <div class="pst" id="pst"></div>
+  <div class="acts"><button class="chip press" id="pno">閉じる</button><button class="chip press danger" id="pgo">印刷する</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const KEY='size-counter-v2';
+const SIZES=['XS','S','M','L','2L','3L','4L'];
+const sIdx=n=>SIZES.indexOf(String(n).trim().toUpperCase());
+const newTab=id=>({id,title:'',items:[],next:1});
+let db={tabs:[newTab(1)],cur:1,nextTab:2};
+try{const s=JSON.parse(localStorage.getItem(KEY));
+  if(s&&Array.isArray(s.tabs)&&s.tabs.length)db=s;
+  localStorage.removeItem('size-counter-v1');
+}catch(e){}
+let st;const pickCur=()=>{st=db.tabs.find(t=>t.id===db.cur)||db.tabs[0];db.cur=st.id};pickCur();
+let editing=false,hist=[],bumpId=null,dlgFn=null,tt;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(db));if(hist.length>100)hist.shift()};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1400)};
+const sizeIdx=()=>st.items.map(x=>sIdx(x.name)).filter(i=>i>=0);
+function nextUp(){const ix=sizeIdx();if(!ix.length)return null;const m=Math.max(...ix);return m<SIZES.length-1?SIZES[m+1]:null}
+function nextDn(){const ix=sizeIdx();if(!ix.length)return null;const m=Math.min(...ix);return m>0?SIZES[m-1]:null}
+const pickHTML=()=>`<div class="pick"><h2>どのサイズから始めますか？</h2><p>選んだあとは、前後のサイズをボタンで順に足せます</p>
+  <div class="chips">${SIZES.map(s=>`<button class="press" data-start="${s}"${sizeIdx().includes(sIdx(s))?' disabled':''}>${s}</button>`).join('')}
+  <button class="press free" data-free="1">名前を入れて<br>始める</button></div></div>`;
+function renderTabs(){
+  $('tabs').innerHTML=db.tabs.map(t=>`<button class="tab press${t.id===db.cur?' on':''}" data-tab="${t.id}"><span>${esc(t.title.trim()||'新しい商品')}</span><em>${t.items.reduce((a,b)=>a+b.n,0)}</em>${editing&&db.tabs.length>1?`<i class="x" data-close="${t.id}" aria-label="閉じる">×</i>`:''}</button>`).join('')+'<button class="newtab press" id="newTab" aria-label="新しいタブ">＋</button>';
+}
+function addRowHTML(){
+  if(editing)return'';
+  const has=sizeIdx().length,u=nextUp(),d=nextDn();
+  return `<div class="addrow">${has?(d?`<button class="press" data-adddn="1">＋ ${d}</button>`:'')+(u?`<button class="press main-add" data-addup="1">＋ ${u}</button>`:'')
+    :'<button class="press main-add" data-addsize="1">＋ サイズ</button>'}<button class="press" data-addfree="1">＋ 名前を入れて追加</button></div>`;
+}
+function addFree(){let n='新しい項目',k=2;while(st.items.some(x=>x.name===n))n='新しい項目'+k++;
+  if(addItem(n)){const el=document.querySelector(`[data-ren="${st.items[st.items.length-1].id}"]`);if(el){el.focus();el.select()}}}
+function render(){
+  renderTabs();
+  const L=$('list');
+  L.innerHTML=st.items.length?st.items.map((it,i)=>`<div class="row">
+    <input class="nm" value="${esc(it.name)}" data-ren="${it.id}" maxlength="16" enterkeyhint="done" aria-label="名前（タップで変更）">
+    <div class="ctl">${editing?`
+      <button class="mv press" data-up="${i}" aria-label="前へ" ${i?'':'disabled'}>▲</button>
+      <button class="mv press" data-dn="${i}" aria-label="後へ" ${i<st.items.length-1?'':'disabled'}>▼</button>
+      <button class="del press" data-del="${it.id}">削除</button>`:`
+      <button class="b minus press" data-m="${it.id}" aria-label="${esc(it.name)}を1減らす">−</button>
+      <span class="n${bumpId===it.id?' bump':''}">${it.n}</span>
+      <button class="b plus press" data-p="${it.id}" aria-label="${esc(it.name)}を1増やす">＋</button>`}
+    </div></div>`).join('')+addRowHTML():pickHTML();
+  bumpId=null;
+  $('total').textContent=st.items.reduce((a,b)=>a+b.n,0);
+  $('undo').disabled=!hist.length;
+  $('edit').textContent=editing?'完了':'編集';$('edit').classList.toggle('on',editing);
+  if(document.activeElement!==$('title'))$('title').value=st.title||'';
+  save();
+}
+function addItem(name){
+  name=name.trim();if(!name)return false;
+  if(st.items.some(x=>x.name.toUpperCase()===name.toUpperCase())){toast(`「${name}」はもうあります`);return false}
+  snap();const it={id:st.next++,name,n:0},si=sIdx(name);
+  if(si>=0){const pos=st.items.findIndex(x=>sIdx(x.name)>si);
+    if(pos>=0)st.items.splice(pos,0,it);else{let last=-1;st.items.forEach((x,k)=>{if(sIdx(x.name)>=0)last=k});st.items.splice(last+1,0,it)}}
+  else st.items.push(it);
+  render();return true;
+}
+function ask(msg,fn){$('dlgMsg').textContent=msg;dlgFn=fn;$('dlg').classList.add('show')}
+function onPick(e){
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.start){addItem(b.dataset.start);$('sdlg').classList.remove('show')}
+  else if(b.dataset.free){$('sdlg').classList.remove('show');addFree()}
+}
+$('list').addEventListener('click',e=>{
+  if(e.target.closest('.pick'))return onPick(e);
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.addup){const u=nextUp();if(u)addItem(u);return}
+  if(d.adddn){const x=nextDn();if(x)addItem(x);return}
+  if(d.addsize){$('spick').innerHTML=pickHTML();$('sdlg').classList.add('show');return}
+  if(d.addfree){addFree();return}
+  if(d.p||d.m){const it=st.items.find(x=>x.id==(d.p||d.m));if(!it)return;
+    if(d.m&&it.n===0)return;snap();it.n+=d.p?1:-1;bumpId=it.id;render()}
+  else if(d.del){const it=st.items.find(x=>x.id==d.del);
+    ask(`「${it.name}」を削除しますか？（${it.n}個）`,()=>{snap();st.items=st.items.filter(x=>x!==it);render()})}
+  else if(d.up||d.dn){const i=+(d.up||d.dn),j=d.up?i-1:i+1;snap();[st.items[i],st.items[j]]=[st.items[j],st.items[i]];render()}
+});
+$('spick').addEventListener('click',onPick);
+$('list').addEventListener('change',e=>{const r=e.target.dataset.ren;if(!r)return;
+  const it=st.items.find(x=>x.id==r),v=e.target.value.trim();
+  if(v&&v!==it.name){snap();it.name=v;render()}else e.target.value=it.name});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.ren){e.preventDefault();e.target.blur()}});
+$('sno').onclick=()=>$('sdlg').classList.remove('show');
+$('edit').onclick=()=>{editing=!editing;render()};
+$('undo').onclick=()=>{const h=hist.pop();if(h){db=JSON.parse(h);pickCur();render();toast('元に戻しました')}};
+$('reset').onclick=()=>ask('すべての数を0にしますか？',()=>{snap();st.items.forEach(x=>x.n=0);render();toast('0にしました（元に戻せます）')});
+$('title').addEventListener('input',e=>{st.title=e.target.value;save();renderTabs()});
+$('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
+function closeTab(id){const t=db.tabs.find(x=>x.id===id);if(!t)return;
+  ask(`「${t.title.trim()||'新しい商品'}」のタブを閉じますか？`,()=>{snap();
+    const i=db.tabs.indexOf(t);db.tabs.splice(i,1);if(!db.tabs.length)db.tabs.push(newTab(db.nextTab++));
+    if(db.cur===id)db.cur=db.tabs[Math.max(0,i-1)].id;pickCur();render();toast('「元に戻す」で戻せます')})}
+$('tabs').addEventListener('click',e=>{
+  const x=e.target.closest('[data-close]');if(x){closeTab(+x.dataset.close);return}
+  if(e.target.closest('#newTab')){const t=newTab(db.nextTab++);db.tabs.push(t);db.cur=t.id;pickCur();editing=false;render();
+    $('tabs').lastElementChild.scrollIntoView({behavior:'smooth',inline:'end'});$('title').value='';$('title').focus();return}
+  const b=e.target.closest('[data-tab]');if(b&&+b.dataset.tab!==db.cur){db.cur=+b.dataset.tab;pickCur();$('title').value=st.title;render()}
+});
+$('closeTab').onclick=()=>closeTab(db.cur);
+$('no').onclick=()=>$('dlg').classList.remove('show');
+$('yes').onclick=()=>{$('dlg').classList.remove('show');dlgFn&&dlgFn();dlgFn=null};
+/* ===== MP-B20 印刷（SII URL Print Agent 経由・スクショ印刷と同じ方式） ===== */
+const PW=384,FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","M PLUS Rounded 1c",sans-serif';
+let pjob=null;
+try{$('skip0').checked=localStorage.getItem(KEY+'-skip0')==='1'}catch(e){}
+function fit(c,t,max){if(c.measureText(t).width<=max)return t;while(t.length>1&&c.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'}
+function drawReceipt(){
+  const rows=st.items.filter(x=>!$('skip0').checked||x.n>0);
+  const title=(st.title||'').trim();
+  const d=new Date(),p2=n=>String(n).padStart(2,'0');
+  const when=`${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const RH=56,H=24+(title?44:0)+34+18+rows.length*RH+(rows.length?0:RH)+20+64+30;
+  const cv=$('pv');cv.width=PW;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,PW,H);c.fillStyle='#000';c.textBaseline='alphabetic';
+  let y=24;
+  if(title){c.font=`800 32px ${FONT}`;c.textAlign='center';y+=32;c.fillText(fit(c,title,PW-16),PW/2,y);y+=12}
+  c.font=`600 22px ${FONT}`;c.textAlign='center';y+=26;c.fillText(when,PW/2,y);y+=12;
+  c.fillRect(4,y,PW-8,3);y+=6;
+  for(const it of rows){
+    y+=RH;c.font=`800 36px ${FONT}`;c.textAlign='left';
+    const num=String(it.n);c.textAlign='right';const nw=c.measureText(num).width;c.fillText(num,PW-10,y-14);
+    c.textAlign='left';c.fillText(fit(c,it.name,PW-30-nw-20),10,y-14);
+    for(let x=6;x<PW-6;x+=8)c.fillRect(x,y-2,4,2);
+  }
+  if(!rows.length){y+=RH;c.font=`600 24px ${FONT}`;c.textAlign='center';c.fillText('（印刷する行がありません）',PW/2,y-18)}
+  y+=10;c.fillRect(4,y,PW-8,3);c.fillRect(4,y+7,PW-8,3);y+=10;
+  y+=54;c.font=`800 28px ${FONT}`;c.textAlign='left';c.fillText('合計',10,y-8);
+  c.font=`800 46px ${FONT}`;c.textAlign='right';c.fillText(String(rows.reduce((a,b)=>a+b.n,0)),PW-10,y-8);
+  // 白黒二値化 → 1bit（1=白,0=黒）
+  const px=c.getImageData(0,0,PW,H).data,rb=PW/8,bits=new Uint8Array(rb*H);
+  for(let yy=0;yy<H;yy++)for(let x=0;x<PW;x++){const i=(yy*PW+x)*4;const g=px[i]*.299+px[i+1]*.587+px[i+2]*.114;
+    if(g>=150)bits[yy*rb+(x>>3)]|=0x80>>(x&7);else{px[i]=px[i+1]=px[i+2]=0}}
+  return {bits,w:PW,h:H};
+}
+async function deflate(u8){
+  if(typeof CompressionStream==='undefined')return null;
+  const s=new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function buildPdf(job){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+  const z=await deflate(job.bits),data=z||job.bits;
+  const PWpt=136,PHpt=+(PWpt*job.h/job.w).toFixed(2);
+  const content=`q ${PWpt} 0 0 ${PHpt} 0 0 cm /Im0 Do Q`;
+  push('%PDF-1.4\n');
+  const obj=(n,body,stream)=>{offs[n]=len;push(`${n} 0 obj\n`+body);if(stream){push('stream\n');push(stream);push('\nendstream')}push('\nendobj\n')};
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PWpt} ${PHpt}]/Contents 4 0 R/Resources<</XObject<</Im0 5 0 R>>>>>>`);
+  obj(4,`<</Length ${content.length}>>\n`,enc.encode(content));
+  obj(5,`<</Type/XObject/Subtype/Image/Width ${job.w}/Height ${job.h}/ColorSpace/DeviceGray/BitsPerComponent 1${z?'/Filter/FlateDecode':''}/Length ${data.length}>>\n`,data);
+  const x=len;let t='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(t+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+const pst=(m,ng)=>{$('pst').textContent=m;$('pst').className='pst'+(ng?' ng':'')};
+function openPrint(){$('pdlg').classList.add('show');pst('');pjob=drawReceipt()}
+$('printBtn').onclick=openPrint;
+$('skip0').onchange=e=>{try{localStorage.setItem(KEY+'-skip0',e.target.checked?'1':'0')}catch(_){}pjob=drawReceipt()};
+$('pno').onclick=()=>$('pdlg').classList.remove('show');
+$('pgo').onclick=async()=>{
+  const b=$('pgo');b.disabled=true;
+  try{
+    const pdf=await buildPdf(pjob||drawReceipt());
+    const url='siiprintagent://1.0/print?BtKeepConnect=always&Format=pdf&Data='+encodeURIComponent(b64(pdf));
+    pst('URL Print Agent に送りました。印刷後は左上の「◀」で戻れます。');
+    const t0=Date.now();
+    try{location.href=url}catch(e){}
+    setTimeout(()=>{if(document.visibilityState==='visible'&&Date.now()-t0<3000)
+      pst('印刷アプリが開かない場合は、Netlifyで公開した版（Safari）から印刷してください。',true)},1800);
+  }catch(e){pst('印刷データを作れませんでした：'+(e&&e.message||e),true)}
+  finally{setTimeout(()=>b.disabled=false,1500)}
+};
+
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+render();
+}
+</script>
+</body>
+</html>
