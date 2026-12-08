@@ -252,7 +252,12 @@ const saveSets=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(sets))}catch(
 let db={tabs:[newTab(1)],cur:1,nextTab:2};
 try{const s=JSON.parse(localStorage.getItem(KEY));
   if(s&&Array.isArray(s.tabs)&&s.tabs.length)db=s;
-  localStorage.removeItem('size-counter-v1');
+  else{ // いちばん古い版（タブなし）のデータが残っていれば、数が入っているときだけタブとして引き継ぐ
+    const o=JSON.parse(localStorage.getItem('size-counter-v1')||'null');
+    const fix=t=>({id:t.id,title:t.title||'',items:(t.items||[]).map(i=>({id:i.id,name:String(i.name),n:i.n|0}))});
+    if(o&&Array.isArray(o.tabs)&&o.tabs.some(t=>(t.items||[]).some(i=>i.n>0))){db={tabs:o.tabs.map(fix),cur:o.cur||o.tabs[0].id}}
+    else if(o&&Array.isArray(o.items)&&o.items.some(i=>i.n>0))db={tabs:[{id:1,title:o.title||'',items:o.items.map(i=>({id:i.id,name:String(i.name),n:i.n|0}))}],cur:1};
+  }
 }catch(e){}
 let st;const pickCur=()=>{st=db.tabs.find(t=>t.id===db.cur)||db.tabs[0];db.cur=st.id};pickCur();
 let editing=false,hist=[],bumpId=null,newId=null,dlgFn=null,tt;
